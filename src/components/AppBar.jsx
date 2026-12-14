@@ -12,7 +12,6 @@ export default function AppBar({ navMode, mobile = false, mic = null, realPracti
       <Dropdown label="연습 모드" size="lg" value={navMode.id} onChange={change} className="flex-1 sm:max-w-64 sm:flex-none sm:w-64">
         {NAV_MODES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </Dropdown>
-      {!mobile && <span className="hidden min-w-0 truncate text-sm text-ink-soft lg:block">{navMode.summary}</span>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {mic?.error && <span className="hidden max-w-72 text-xs leading-snug text-danger md:block">{mic.error}</span>}
         {mic && <MicButton mic={mic} mobile={mobile} />}

@@ -4,20 +4,21 @@ import { MAX_FRET } from '../../utils/fretboard.js';
 import ChipGroup from './ChipGroup.jsx';
 import { Field, Section, Segmented, Select, Switch } from './ControlPrimitives.jsx';
 
-export default function TwoFiveOneControls({ state }) {
+export default function TwoFiveOneControls({ state, pattern = null }) {
   return (
     <div className="control-stack">
       <Section title="연습 방법">
-        {!state.sevenOne && !state.alternate && <Field label="연습 방식"><Segmented ariaLabel="ii-V-I 연습 방식" value={state.practice} onChange={state.setPractice} options={[{ value: 'SWEEP', label: '포지션 훑기' }, { value: 'STRING', label: '한 줄 1·3·5·7' }]} /></Field>}
+        {pattern}
         {state.sweep ? (
           <>
             {state.alternate ? <>
               <Field label="첫 방향"><Segmented ariaLabel="첫 코드 방향" value={state.firstDirection} onChange={state.setFirstDirection} options={[{ value: 'UP', label: '상행 6→1 시작' }, { value: 'DOWN', label: '하행 1→6 시작' }]} /></Field>
-              <Field label="시작 지점"><StartChart state={state} /></Field>
+              <Field label="시작 지점">
+                <details className="settings-details w-full"><summary>{state.chord.symbol} ({state.keyLabel(state.key)})부터 · {state.chordDirection === 'UP' ? '6→1' : '1→6'} · 눌러서 바꾸기</summary><div className="mt-2"><StartChart state={state} /></div></details>
+              </Field>
             </> : null}
             <Field label="시작 위치">
               <Select label="시작 프렛" value={state.rangeStart} onChange={(value) => state.moveStart(Number(value))}>{Array.from({ length: MAX_FRET - 1 }, (_, fret) => <option key={fret} value={fret}>6번줄 {fret}프렛 근처 루트</option>)}</Select>
-              <p className="w-full text-xs leading-relaxed text-ink-soft">{state.sevenOne ? '6→1→6 왕복. 6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)을 이어 가고, 내려와서 6번줄 루트 다음 7까지 쳐요.' : state.alternate ? '코드마다 6→1 / 1→6을 번갈아 이어 가요.' : '6→1→6 왕복. 줄마다 두 음씩 1→3→5→7을 이어 가요.'}</p>
             </Field>
             <Field label="포지션 이동">
               <Segmented ariaLabel="포지션 자동 이동" value={state.shift} onChange={state.setShift} options={Object.entries(POSITION_SHIFTS).map(([value, label]) => ({ value, label }))} />

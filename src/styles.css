@@ -118,7 +118,7 @@ button { touch-action: manipulation; }
 }
 .string-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .guitar-string { position: absolute; left: 0; right: 0; height: var(--string-size, 1px); transform: translateY(-50%); background: linear-gradient(#f8fafc, #64748b 45%, #f8fafc 55%, #475569); box-shadow: 0 1px 2px #000; transition: opacity .18s, filter .18s; }
-.guitar-string.dimmed { opacity: .16; filter: saturate(.2); }
+.guitar-string.dimmed { opacity: .45; filter: saturate(.2); } /* 지금 안 쓰는 줄도 지판처럼 보이게 남긴다 */
 .string-1 { --string-size: 1px; }.string-2 { --string-size: 1.5px; }.string-3 { --string-size: 2px; }.string-4 { --string-size: 2.7px; }.string-5 { --string-size: 3.5px; }.string-6 { --string-size: 4.2px; }
 .fret-slot { position: relative; min-width: 0; border-right: clamp(1px, .15vw, 3px) solid #94a3b8; z-index: 3; }
 .fret-slot.in-position { background: rgba(212,233,226,.16); }

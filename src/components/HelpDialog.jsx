@@ -16,7 +16,8 @@ const LEGEND = [
   ['bg-danger', '틀린 위치'],
 ];
 
-export default function HelpDialog({ open, onClose, navMode, firstVisit }) {
+export default function HelpDialog({ open, onClose, navMode, mode, firstVisit }) {
+  const help = navMode.helpByMode?.[mode] ?? navMode.help;
   const navigate = useNavigate();
   const pick = (id) => { navigate(`/practice/${id === 'notes' ? 'all' : id}`); onClose(); };
   return (
@@ -35,7 +36,7 @@ export default function HelpDialog({ open, onClose, navMode, firstVisit }) {
 
         <section className="rounded-xl bg-canvas p-4">
           <h3 className="font-semibold text-brand">지금 모드 · {navMode.label}</h3>
-          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-soft">{navMode.help.map((line) => <li key={line}>{line}</li>)}</ul>
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-soft">{help.map((line) => <li key={line}>{line}</li>)}</ul>
         </section>
 
         <section>

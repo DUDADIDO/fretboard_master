@@ -94,6 +94,25 @@ export default function PracticePage() {
   const modeMeta = MODES.find((item) => item.id === mode);
   const navMode = navModeFor(mode);
   const isNoteMode = NOTE_MODES.includes(mode);
+  // ii-V-I 패턴: 목록에는 ii-V-I 하나만 두고 설정에서 패턴을 고른다(패턴마다 주소가 다르다).
+  const twoFivePatternValue = mode === 'two-five-one-71' ? 'SEVEN_ONE' : mode === 'two-five-one-alt' ? 'ALTERNATE' : twoFiveSweep.practice;
+  const pickTwoFivePattern = (value) => {
+    if (value === 'SEVEN_ONE') navigate('/practice/two-five-one-71');
+    else if (value === 'ALTERNATE') navigate('/practice/two-five-one-alt');
+    else { twoFiveSweep.setPractice(value); navigate('/practice/two-five-one'); }
+  };
+  const TWO_FIVE_PATTERNS = {
+    SWEEP: ['줄마다 1·3 / 5·7', '6→1→6 왕복. 6번줄 루트에서 줄마다 두 음씩 1→3→5→7을 이어 가요.'],
+    SEVEN_ONE: ['7·1 같은 줄', '6→1→6 왕복. 6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)로 b7과 1을 같은 줄에서 잡아요.'],
+    ALTERNATE: ['코드마다 번갈아', 'Dm7 6→1 → G7 1→6 → CΔ7 6→1 … 코드가 바뀔 때마다 방향을 바꿔 이어 가요.'],
+    STRING: ['한 줄 1·3·5·7', '정한 줄 하나에서 1 → 3 → 5 → 7 순서로 찾아요.'],
+  };
+  const twoFivePattern = (
+    <Field label="패턴">
+      <Segmented ariaLabel="ii-V-I 패턴" value={twoFivePatternValue} onChange={pickTwoFivePattern} options={Object.entries(TWO_FIVE_PATTERNS).map(([value, [label]]) => ({ value, label }))} />
+      <p className="w-full text-xs leading-relaxed text-ink-soft">{TWO_FIVE_PATTERNS[twoFivePatternValue][1]}</p>
+    </Field>
+  );
 
   // 연습 일지 연동: 연결한 브라우저에서만 시간·정답률을 모은다 (연결 안 됐으면 아무것도 안 함).
   const logLabel = isNoteMode ? `${navMode.label} · ${modeMeta?.label}` : modeMeta?.label;
@@ -245,16 +264,18 @@ export default function PracticePage() {
         {mode === 'third' && <ThirdControls state={third} preference={preference} />}
         {mode === 'pentatonic' && <PentatonicControls state={penta} preference={preference} />}
         {mode === 'chord-tone' && <ChordToneControls state={chord} preference={preference} />}
-        {isTwoFive && <TwoFiveOneControls state={twoFive} />}
+        {isTwoFive && <TwoFiveOneControls state={twoFive} pattern={twoFivePattern} />}
       </section>
+      {/* 마이크로 기타를 치는 모드는 마이크와 정답·오답 피드백을 한 카드에. 정답 소리는 마이크로 들을 때만 울리므로 이때만 보여준다. */}
       <section className="card flex flex-col gap-4 p-5">
-        <Section title="정답·오답 피드백">
-          <Switch label="정답 소리" description="기타로 친 음이 맞으면 짧게 띵, 코드 하나를 끝내면 차임이 울려요. 화면 가장자리도 초록으로 번쩍여요" checked={rightSound} onChange={setRightSound} />
+        {micMode && <h3 className="text-lg font-bold text-ink">기타로 연습</h3>}
+        {micMode && <MicControls mic={mic} device={micDevice} setDevice={setMicDevice} />}
+        <Section title={micMode ? '정답·오답 피드백' : '오답 피드백'}>
+          {micMode && <Switch label="정답 소리" description="기타로 친 음이 맞으면 짧게 띵, 코드 하나를 끝내면 차임이 울려요. 화면 가장자리도 초록으로 번쩍여요" checked={rightSound} onChange={setRightSound} />}
           <Switch label="오답 소리" description="틀리면 버저가 울려요. 화면을 안 봐도 알 수 있어요" checked={wrongSound} onChange={setWrongSound} />
           <Switch label="화면 흔들림" description="틀리면 게임에서 맞은 것처럼 화면이 흔들려요" checked={wrongShake} onChange={setWrongShake} />
         </Section>
       </section>
-      {micMode && <section className="card flex flex-col gap-4 p-5"><MicControls mic={mic} device={micDevice} setDevice={setMicDevice} /></section>}
       {logConnected && <section className="card flex flex-col gap-3 p-5">
         <h3 className="text-lg font-bold text-ink">연습 일지</h3>
         <p className="text-sm text-ink-soft">연결됨 · 이 브라우저에서 연습한 시간과 정답률을 일지로 보내요{pendingCount() ? ` (보낼 기록 ${pendingCount()}개)` : ''}</p>
@@ -268,7 +289,7 @@ export default function PracticePage() {
   );
   const controls = mode === 'pentatonic' ? <section className="control-panel card"><PentatonicActions state={penta} /></section> : null;
   const headerStatus = mode === 'chord-tone' ? <ChordDegreeProgress degrees={chord.tones.map((tone) => tone.degree)} step={chord.step} /> : isTwoFive ? <TwoFiveOneProgress progression={twoFive.activeChords} chordIndex={twoFive.chordIndex} degrees={twoFive.tones.map((tone) => tone.degree)} step={twoFive.step} total={twoFive.sweep ? twoFive.tones.length : 0} /> : state.status;
-  const header = <QuizHeader eyebrow={`${isNoteMode ? `${navMode.label} · ${modeMeta.label}` : modeMeta.label}${realPractice && mode !== 'direct' ? ' · 실전 연습' : ''}`} target={target} description={state.description} status={headerStatus} />;
+  const header = <QuizHeader eyebrow={`${isNoteMode ? `${navMode.label} · ${modeMeta.label}` : modeMeta.label}${realPractice && mode !== 'direct' ? ' · 실전 연습' : ''}`} target={mode === 'direct' ? null : target} description={state.description} status={headerStatus} />;
   const fretboard = mode === 'direct' ? <DirectPracticePanel state={direct} mic={mic} /> : <Fretboard board={board} showFrets={fretNumbers} skin={skin} range={range} activeStrings={state.activeStrings} getNodeView={getNodeView} onNodeClick={onNodeClick} />;
 
   if (!valid) return <Navigate to="/practice/all" replace />;
@@ -281,7 +302,7 @@ export default function PracticePage() {
       <div ref={damageRef} aria-hidden="true" className="damage-flash" />
       <div ref={rightRef} aria-hidden="true" className="right-flash" />
       <Overlay open={settingsOpen} onClose={() => setSettingsOpen(false)} title="설정">{settings}</Overlay>
-      <HelpDialog open={helpOpen} navMode={navMode} firstVisit={!seenGuide} onClose={() => { setHelpOpen(false); setSeenGuide(true); }} />
+      <HelpDialog open={helpOpen} navMode={navMode} mode={mode} firstVisit={!seenGuide} onClose={() => { setHelpOpen(false); setSeenGuide(true); }} />
       {mode !== 'direct' && <RotateDevice />}
     </>
   );
