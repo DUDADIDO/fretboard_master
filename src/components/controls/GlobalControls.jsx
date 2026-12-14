@@ -3,7 +3,7 @@ import { Field, Section, Segmented, Switch } from './ControlPrimitives.jsx';
 import { INLAY_MATERIALS, INLAY_STYLES, WOODS } from '../fretboard/FretboardSkin.jsx';
 import { THEMES } from '../../hooks/useTheme.js';
 
-export const VIEWS = { AUTO: '자동', FULL: '전체', LOW: '0–12', MID: '5–17', HIGH: '12–24' };
+export const VIEWS = { AUTO: '자동', FULL: '전체', LOW: '0–12', MID: '5–17', HIGH: '12–22' };
 
 const toOptions = (map) => Object.entries(map).map(([value, label]) => ({ value, label: typeof label === 'string' ? label : label.label }));
 

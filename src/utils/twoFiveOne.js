@@ -1,4 +1,5 @@
 import { Note } from 'tonal';
+import { MAX_FRET } from './fretboard.js';
 import { NOTES } from './notes.js';
 
 // 차트(II-V-I in 12 Major Keys)와 같은 순서·표기. 4도씩 이동한다.
@@ -64,7 +65,7 @@ export const alternateDirection = (turn, first = 'UP') => ((turn % 2 === 0) === 
 export const POSITION_SHIFTS = { OFF: '고정', KEY: '키마다 위로', CYCLE: '한 바퀴 돌면 위로' };
 
 // 포지션을 shiftBy칸 위로 옮긴 오프셋. 범위 끝이 maxFret을 넘으면 처음 위치(오프셋 0)로 돌아온다.
-export function nextPositionOffset(offset, shiftBy, rangeEnd, maxFret = 24) {
+export function nextPositionOffset(offset, shiftBy, rangeEnd, maxFret = MAX_FRET) {
   const next = offset + shiftBy;
   return rangeEnd + next > maxFret ? 0 : next;
 }
@@ -86,7 +87,7 @@ export const SEVEN_ONE_PER_STRING = [1, 2, 2, 2, 2, 2];
 // 예) … 1줄 13·17 / 17·13 → … → 6줄 10·8
 export const SEVEN_ONE_TAIL_BELOW = 1;
 
-export function getHandPath(tones, startFret, direction, perString = NOTES_PER_STRING, { tailBelow = 0, maxFret = 24 } = {}) {
+export function getHandPath(tones, startFret, direction, perString = NOTES_PER_STRING, { tailBelow = 0, maxFret = MAX_FRET } = {}) {
   const strings = [6, 5, 4, 3, 2, 1];
   const step = 1;
   const pcs = tones.map((tone) => NOTES.indexOf(tone.note));

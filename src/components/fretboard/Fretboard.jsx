@@ -14,7 +14,7 @@ export default function Fretboard({ board, showFrets, activeStrings, skin = { wo
   const columns = ratios.map((ratio) => `${ratio}fr`).join(' ');
   const frets = Array.from({ length: to - from + 1 }, (_, index) => from + index);
   return (
-    <section className={`fretboard-shell ${position ? 'has-position' : ''} ${showFrets ? 'with-numbers' : ''} ${skin.sideDots !== false ? 'with-side-dots' : ''}`} aria-label="24프렛 기타 지판">
+    <section className={`fretboard-shell ${position ? 'has-position' : ''} ${showFrets ? 'with-numbers' : ''} ${skin.sideDots !== false ? 'with-side-dots' : ''}`} aria-label={`${MAX_FRET}프렛 기타 지판`}>
       <SkinDefs />
       <div className="neck-row">
       <div className={`fretboard wood-${skin.wood} ${from > 0 ? 'cut-left' : ''} ${to < MAX_FRET ? 'cut-right' : ''}`} style={{ gridTemplateColumns: columns, '--binding': (WOODS[skin.wood] ?? WOODS.rosewood).binding }}>

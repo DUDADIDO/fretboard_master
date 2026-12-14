@@ -89,10 +89,10 @@ describe('ii-V-I', () => {
 });
 
 describe('포지션 이동', () => {
-  it('정한 칸만큼 올리고 24프렛을 넘으면 처음 위치로 돌아온다', () => {
+  it('정한 칸만큼 올리고 22프렛을 넘으면 처음 위치로 돌아온다', () => {
     expect(nextPositionOffset(0, 2, 8)).toBe(2);
-    expect(nextPositionOffset(14, 2, 8)).toBe(16);
-    expect(nextPositionOffset(16, 2, 8)).toBe(0);
+    expect(nextPositionOffset(12, 2, 8)).toBe(14);
+    expect(nextPositionOffset(14, 2, 8)).toBe(0);
   });
 });
 

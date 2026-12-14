@@ -1,9 +1,10 @@
 import { getPitchClass, NOTES } from './notes.js';
 import { OPEN_STRING_NOTES } from './tuning.js';
 
-export const MAX_FRET = 24;
+// 사용하는 기타들이 모두 22프렛이라 지판도 22프렛까지
+export const MAX_FRET = 22;
 export const BASIC_MAX_FRET = 12;
-export const INLAY_FRETS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
+export const INLAY_FRETS = [3, 5, 7, 9, 12, 15, 17, 19, 21];
 
 export function getNoteAtFret(string, fret) {
   return NOTES[(getPitchClass(OPEN_STRING_NOTES[string - 1]) + fret) % 12];

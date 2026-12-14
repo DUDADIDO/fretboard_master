@@ -1,5 +1,6 @@
 import { alternateDirection, CHART_KEYS, getTwoFiveOne, POSITION_SHIFTS, PROGRESSION_LABELS } from '../../utils/twoFiveOne.js';
 import { CHORD_ROMANS } from '../../features/twoFiveOne/useTwoFiveOnePractice.js';
+import { MAX_FRET } from '../../utils/fretboard.js';
 import ChipGroup from './ChipGroup.jsx';
 import { Field, Section, Segmented, Select, Switch } from './ControlPrimitives.jsx';
 
@@ -15,7 +16,7 @@ export default function TwoFiveOneControls({ state }) {
               <Field label="시작 지점"><StartChart state={state} /></Field>
             </> : null}
             <Field label="시작 위치">
-              <Select label="시작 프렛" value={state.rangeStart} onChange={(value) => state.moveStart(Number(value))}>{Array.from({ length: 23 }, (_, fret) => <option key={fret} value={fret}>6번줄 {fret}프렛 근처 루트</option>)}</Select>
+              <Select label="시작 프렛" value={state.rangeStart} onChange={(value) => state.moveStart(Number(value))}>{Array.from({ length: MAX_FRET - 1 }, (_, fret) => <option key={fret} value={fret}>6번줄 {fret}프렛 근처 루트</option>)}</Select>
               <p className="w-full text-xs leading-relaxed text-ink-soft">{state.sevenOne ? '6→1→6 왕복. 6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)을 이어 가고, 내려와서 6번줄 루트 다음 7까지 쳐요.' : state.alternate ? '코드마다 6→1 / 1→6을 번갈아 이어 가요.' : '6→1→6 왕복. 줄마다 두 음씩 1→3→5→7을 이어 가요.'}</p>
             </Field>
             <Field label="포지션 이동">

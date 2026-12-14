@@ -1,7 +1,7 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MODES, LEGACY_MODE, NOTE_MODES, navModeFor } from '../constants/modes.js';
-import { createFretboard, BASIC_MAX_FRET } from '../utils/fretboard.js';
+import { createFretboard, BASIC_MAX_FRET, MAX_FRET } from '../utils/fretboard.js';
 import { getPitchClass, noteLabel, spellingPreference } from '../utils/notes.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import { useStoredState } from '../hooks/useStoredState.js';
@@ -215,17 +215,17 @@ export default function PracticePage() {
 
   // 자동: 음 찾기 모드는 출제 범위(0–12프렛), 펜타토닉은 지금 포지션 근처만. 나머지는 답을 미리 알려주지 않도록 전체.
   const range = useMemo(() => {
-    const fixed = { LOW: [0, 12], MID: [5, 17], HIGH: [12, 24] }[view];
+    const fixed = { LOW: [0, 12], MID: [5, 17], HIGH: [12, MAX_FRET] }[view];
     if (fixed) return fixed;
-    if (view !== 'AUTO') return [0, 24];
+    if (view !== 'AUTO') return [0, MAX_FRET];
     if (isNoteMode) return [0, BASIC_MAX_FRET];
     if (mode === 'pentatonic') {
       const frets = penta.targets.map((item) => item.fret);
       const middle = Math.round((Math.min(...frets) + Math.max(...frets)) / 2);
-      const from = Math.max(0, Math.min(24 - 8, middle - 4));
+      const from = Math.max(0, Math.min(MAX_FRET - 8, middle - 4));
       return [from, from + 8];
     }
-    return [0, 24];
+    return [0, MAX_FRET];
   }, [isNoteMode, mode, penta.targets, view]);
 
   const target = useMemo(() => mode === 'all' || mode === 'one' || mode === 'multi' || mode === 'sequence' ? noteLabel(base.target, preference) : state.target, [base.target, mode, preference, state.target]);

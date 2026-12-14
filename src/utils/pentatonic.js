@@ -1,4 +1,4 @@
-import { getNoteAtFret } from './fretboard.js';
+import { getNoteAtFret, MAX_FRET } from './fretboard.js';
 import { getPitchClass, transpose } from './notes.js';
 
 export const MINOR_BOX_PATTERNS = {
@@ -18,10 +18,13 @@ export function getPentatonicTargets(root, quality, position) {
   const minorRoot = quality === 'MINOR' ? root : transpose(root, -3);
   // 박스 패턴의 offset은 6번줄(E)에서 시작하는 실제 프렛 위치다.
   const anchor = (getPitchClass(minorRoot) - getPitchClass('E') + 12) % 12;
+  // 박스 일부가 지판(22프렛) 밖으로 나가면 박스 전체를 한 옥타브 아래로 옮겨 모양을 유지한다.
+  const highest = anchor + Math.max(...MINOR_BOX_PATTERNS[position].flat());
+  const shift = highest > MAX_FRET ? -12 : 0;
   return Array.from({ length: 6 }, (_, index) => 6 - index).flatMap((string, row) =>
     MINOR_BOX_PATTERNS[position][row].map((offset) => {
-      let fret = anchor + offset;
-      while (fret > 24) fret -= 12;
+      let fret = anchor + offset + shift;
+      while (fret > MAX_FRET) fret -= 12;
       while (fret < 0) fret += 12;
       const note = getNoteAtFret(string, fret);
       const interval = (getPitchClass(note) - getPitchClass(root) + 12) % 12;

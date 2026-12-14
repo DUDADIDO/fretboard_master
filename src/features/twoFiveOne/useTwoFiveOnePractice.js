@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MAX_FRET } from '../../utils/fretboard.js';
 import { getChordToneHint } from '../../utils/chords.js';
 import { isSamePitchClass } from '../../utils/notes.js';
 import { alternateDirection, CHART_KEYS, DIRECTION_LABELS, getHandPath, getTwoFiveOne, GUIDE_DEGREES, keyLabel, nextPositionOffset, SEVEN_ONE_PER_STRING, SEVEN_ONE_TAIL_BELOW } from '../../utils/twoFiveOne.js';
@@ -77,11 +78,11 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   // 시작 프렛을 바꾸면 폭은 유지한다.
   const moveStart = useCallback((value) => {
     setRangeStart(value);
-    setRangeEnd((end) => Math.min(24, value + Math.max(1, end - rangeStart)));
+    setRangeEnd((end) => Math.min(MAX_FRET, value + Math.max(1, end - rangeStart)));
   }, [rangeStart]);
   // 손 위치 막대를 끈 곳을 새 시작 위치로. 루트는 그 근처 루트로 맞춰진다.
-  const setRange = useCallback((start) => { setOffset(0); setRangeStart(Math.min(22, Math.max(0, start))); }, []);
-  const setSpan = useCallback((span) => setRangeEnd(Math.min(24, rangeStart + span - 1)), [rangeStart]);
+  const setRange = useCallback((start) => { setOffset(0); setRangeStart(Math.min(MAX_FRET - 2, Math.max(0, start))); }, []);
+  const setSpan = useCallback((span) => setRangeEnd(Math.min(MAX_FRET, rangeStart + span - 1)), [rangeStart]);
   // 출제 키에서 빠진 키에 머물러 있으면 차트 순서상 첫 출제 키로 옮긴다.
   const usesPool = keyOrder !== 'FIXED';
   useEffect(() => {
