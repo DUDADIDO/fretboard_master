@@ -7,7 +7,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import { useStoredState } from '../hooks/useStoredState.js';
 import { useMicPitch } from '../hooks/useMicPitch.js';
 import { useTheme } from '../hooks/useTheme.js';
-import { fretSemitone, loadGuitar, playFret, playWrong, WRONG_SOUND_MS } from '../utils/guitarSound.js';
+import { fretSemitone, loadGuitar, playFret, playRight, playWrong, WRONG_SOUND_MS } from '../utils/guitarSound.js';
 import { judgeHeard } from '../utils/noteTracker.js';
 import { useNotePractice } from '../features/notePractice/useNotePractice.js';
 import { useThirdPractice } from '../features/thirdPractice/useThirdPractice.js';
@@ -55,8 +55,11 @@ export default function PracticePage() {
   // 오답 피드백: 화면을 안 봐도 틀린 걸 알 수 있게 버저 소리와 화면 흔들림
   const [wrongSound, setWrongSound] = useStoredState('fretmaster.wrongSound', true);
   const [wrongShake, setWrongShake] = useStoredState('fretmaster.wrongShake', true);
+  // 정답 피드백: 기타 연습 중 모니터를 안 봐도 소리가 제대로 인식됐는지 알 수 있게 띵 소리와 초록 번쩍임
+  const [rightSound, setRightSound] = useStoredState('fretmaster.rightSound', true);
   const shakeRef = useRef(null);
   const damageRef = useRef(null);
+  const rightRef = useRef(null);
   // 실전 연습: 진짜 기타처럼 지판과 정답/오답 색만. 프렛 번호·이전에 누른 음·칸 글자(음이름·도수)를 모두 숨긴다.
   const [realPractice, setRealPractice] = useStoredState('fretmaster.realPractice', false);
   const fretNumbers = showFrets && !realPractice;
@@ -144,6 +147,8 @@ export default function PracticePage() {
       const node = candidates.sort((a, b) => Math.abs(fretSemitone(a.string, a.fret) - semitone) - Math.abs(fretSemitone(b.string, b.fret) - semitone))[0];
       if (node) press(node);
     } else press(board.find((node) => node.key === turn.expected.key));
+    // 문제가 하나로 끝나는 직접 연습은 바로 완성 차임, 나머지는 한 음 띵(완성 차임은 아래 효과에서)
+    right(mode === 'direct' ? 'done' : 'note');
     return true;
   };
   const onMissed = (semitone) => {
@@ -161,6 +166,13 @@ export default function PracticePage() {
     }
   };
   useEffect(() => { if (state.wrongKey) damage(); }, [state.wrongKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const right = (kind) => {
+    if (rightSound) playRight(kind);
+    rightRef.current?.animate([{ opacity: 0 }, { opacity: kind === 'done' ? 1 : 0.55, offset: 0.15 }, { opacity: 0 }], { duration: kind === 'done' ? 700 : 320, easing: 'ease-out' });
+  };
+  // 마이크로 연습할 때 코드(문제) 하나를 끝내면 차임
+  const finished = (isTwoFive && twoFive.complete) || (mode === 'chord-tone' && chord.complete);
+  useEffect(() => { if (finished && mic.listening) window.setTimeout(() => right('done'), 140); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!micMode) mic.stop(); }, [micMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const getModeNodeView = useCallback((node) => {
     const wrong = state.wrongKey === node.key;
@@ -236,7 +248,8 @@ export default function PracticePage() {
         {isTwoFive && <TwoFiveOneControls state={twoFive} />}
       </section>
       <section className="card flex flex-col gap-4 p-5">
-        <Section title="오답 피드백">
+        <Section title="정답·오답 피드백">
+          <Switch label="정답 소리" description="기타로 친 음이 맞으면 짧게 띵, 코드 하나를 끝내면 차임이 울려요. 화면 가장자리도 초록으로 번쩍여요" checked={rightSound} onChange={setRightSound} />
           <Switch label="오답 소리" description="틀리면 버저가 울려요. 화면을 안 봐도 알 수 있어요" checked={wrongSound} onChange={setWrongSound} />
           <Switch label="화면 흔들림" description="틀리면 게임에서 맞은 것처럼 화면이 흔들려요" checked={wrongShake} onChange={setWrongShake} />
         </Section>
@@ -266,6 +279,7 @@ export default function PracticePage() {
       <Layout navigation={<AppBar navMode={navMode} mobile={isMobile} mic={micMode ? mic : null} realPractice={mode === 'direct' ? null : realPractice} onRealPractice={() => setRealPractice((value) => !value)} onHelp={() => setHelpOpen(true)} onSettings={() => setSettingsOpen(true)} />} header={header} controls={controls} board={fretboard} />
       </div>
       <div ref={damageRef} aria-hidden="true" className="damage-flash" />
+      <div ref={rightRef} aria-hidden="true" className="right-flash" />
       <Overlay open={settingsOpen} onClose={() => setSettingsOpen(false)} title="설정">{settings}</Overlay>
       <HelpDialog open={helpOpen} navMode={navMode} firstVisit={!seenGuide} onClose={() => { setHelpOpen(false); setSeenGuide(true); }} />
       {mode !== 'direct' && <RotateDevice />}

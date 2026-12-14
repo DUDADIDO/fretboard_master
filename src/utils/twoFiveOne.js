@@ -58,7 +58,8 @@ export function getTwoFiveOne(key, mode = 'MAJOR') {
 export const SWEEP_DIRECTIONS = { UP: '6→1 상행', UPDOWN: '6→1→6 왕복' };
 // 번갈아 모드: 코드마다 6→1 상행과 1→6 하행을 번갈아 친다. 하행은 같은 포지션의 상행 경로를 거꾸로(1번줄 꼭대기 → 6번줄 루트).
 export const DIRECTION_LABELS = { ...SWEEP_DIRECTIONS, DOWN: '1→6 하행' };
-export const alternateDirection = (turn) => (turn % 2 === 0 ? 'UP' : 'DOWN');
+// first: 첫 코드의 방향('UP' 상행 시작 / 'DOWN' 하행 시작)
+export const alternateDirection = (turn, first = 'UP') => ((turn % 2 === 0) === (first === 'UP') ? 'UP' : 'DOWN');
 
 export const POSITION_SHIFTS = { OFF: '고정', KEY: '키마다 위로', CYCLE: '한 바퀴 돌면 위로' };
 

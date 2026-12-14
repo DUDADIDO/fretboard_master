@@ -1,4 +1,4 @@
-import { CHART_KEYS, POSITION_SHIFTS, PROGRESSION_LABELS, SWEEP_DIRECTIONS } from '../../utils/twoFiveOne.js';
+import { alternateDirection, CHART_KEYS, getTwoFiveOne, POSITION_SHIFTS, PROGRESSION_LABELS, SWEEP_DIRECTIONS } from '../../utils/twoFiveOne.js';
 import { CHORD_ROMANS } from '../../features/twoFiveOne/useTwoFiveOnePractice.js';
 import ChipGroup from './ChipGroup.jsx';
 import { Field, Section, Segmented, Select, Switch } from './ControlPrimitives.jsx';
@@ -10,7 +10,10 @@ export default function TwoFiveOneControls({ state }) {
         {!state.sevenOne && !state.alternate && <Field label="연습 방식"><Segmented ariaLabel="ii-V-I 연습 방식" value={state.practice} onChange={state.setPractice} options={[{ value: 'SWEEP', label: '포지션 훑기' }, { value: 'STRING', label: '한 줄 1·3·5·7' }]} /></Field>}
         {state.sweep ? (
           <>
-            {state.alternate ? <Field label="방향"><p className="w-full text-sm text-ink">코드마다 6→1 상행 / 1→6 하행 번갈아</p></Field> : <Field label="방향"><Segmented ariaLabel="훑는 방향" value={state.direction} onChange={state.setDirection} options={Object.entries(SWEEP_DIRECTIONS).map(([value, label]) => ({ value, label }))} /></Field>}
+            {state.alternate ? <>
+              <Field label="첫 방향"><Segmented ariaLabel="첫 코드 방향" value={state.firstDirection} onChange={state.setFirstDirection} options={[{ value: 'UP', label: '상행 6→1 시작' }, { value: 'DOWN', label: '하행 1→6 시작' }]} /></Field>
+              <Field label="시작 지점"><StartChart state={state} /></Field>
+            </> : <Field label="방향"><Segmented ariaLabel="훑는 방향" value={state.direction} onChange={state.setDirection} options={Object.entries(SWEEP_DIRECTIONS).map(([value, label]) => ({ value, label }))} /></Field>}
             <Field label="시작 위치">
               <Select label="시작 프렛" value={state.rangeStart} onChange={(value) => state.moveStart(Number(value))}>{Array.from({ length: 23 }, (_, fret) => <option key={fret} value={fret}>6번줄 {fret}프렛 근처 루트</option>)}</Select>
               <p className="w-full text-xs leading-relaxed text-ink-soft">{state.sevenOne ? '6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)을 이어 가요. 왕복이면 6번줄에서 루트 다음 7까지 쳐요.' : '줄마다 두 음씩 1→3→5→7을 이어 가요.'}</p>
@@ -36,7 +39,7 @@ export default function TwoFiveOneControls({ state }) {
             })} />
         </Field>
         <Field label="키 순서"><Segmented ariaLabel="키 진행 순서" value={state.keyOrder} onChange={state.setKeyOrder} options={[{ value: 'CHART', label: '차트 순서 (4도)' }, { value: 'FIXED', label: '한 키 반복' }, { value: 'RANDOM', label: '랜덤' }]} /></Field>
-        {state.keyOrder !== 'RANDOM' && <Field label={state.keyOrder === 'FIXED' ? '키' : '시작 키'}><Select label="ii-V-I 키" value={state.key} onChange={state.setKey}>{CHART_KEYS.filter((key) => !state.usesPool || state.keyPool.includes(key)).map((key) => <option key={key} value={key}>{state.keyLabel(key)}</option>)}</Select></Field>}
+        {state.keyOrder !== 'RANDOM' && !state.alternate && <Field label={state.keyOrder === 'FIXED' ? '키' : '시작 키'}><Select label="ii-V-I 키" value={state.key} onChange={state.setKey}>{CHART_KEYS.filter((key) => !state.usesPool || state.keyPool.includes(key)).map((key) => <option key={key} value={key}>{state.keyLabel(key)}</option>)}</Select></Field>}
         {state.usesPool && <Field label="출제 키"><ChipGroup label="출제 키" value={state.keyPool} onChange={state.setKeyPool} options={CHART_KEYS.map((key) => ({ value: key, label: key }))} /></Field>}
       </Section>
 
@@ -50,6 +53,45 @@ export default function TwoFiveOneControls({ state }) {
         </details>
         {!state.sweep && <details className="settings-details"><summary>패턴 힌트</summary><p className="mt-2 text-ink">{state.hint}</p></details>}
       </Section>
+    </div>
+  );
+}
+
+// 번갈아 모드의 시작 지점: 차트 모양 그대로 칸을 눌러 그 코드부터 시작한다.
+// 지금 칸에서부터 앞으로 칠 코드마다 방향(6→1 / 1→6)을 미리 보여준다.
+function StartChart({ state }) {
+  const playable = (key, roman) => state.chordFilter.includes(roman) && (!state.usesPool || state.keyPool.includes(key));
+  // 지금 칸부터 차트 순서로 한 바퀴 돌며 방향을 매긴다(차트 순서일 때만. 한 키 반복이면 지금 키만).
+  const plan = new Map();
+  const keys = state.keyOrder === 'CHART' ? CHART_KEYS.map((_, index) => CHART_KEYS[(CHART_KEYS.indexOf(state.key) + index) % CHART_KEYS.length]) : [state.key];
+  let turn = state.turn;
+  if (state.keyOrder !== 'RANDOM') {
+    keys.forEach((key, keyIndex) => getTwoFiveOne(key, state.progressionMode).forEach((chord) => {
+      if (!playable(key, chord.roman)) return;
+      const activeIndex = state.activeChords.findIndex((item) => item.roman === chord.roman);
+      if (keyIndex === 0 && activeIndex < state.chordIndex) return;
+      plan.set(`${key}-${chord.roman}`, alternateDirection(turn, state.firstDirection)); turn += 1;
+    }));
+  } else plan.set(`${state.key}-${state.chord.roman}`, state.chordDirection);
+  return (
+    <div className="w-full">
+      <p className="mb-2 text-xs leading-relaxed text-ink-soft">시작할 코드를 누르세요. 그 코드부터 첫 방향으로 시작해서 번갈아 가요.</p>
+      <div className="grid grid-cols-3 gap-1" role="group" aria-label="시작 지점">
+        {CHART_KEYS.flatMap((key) => getTwoFiveOne(key, state.progressionMode).map((chord) => {
+          const id = `${key}-${chord.roman}`;
+          const now = key === state.key && chord.roman === state.chord.roman;
+          const direction = plan.get(id);
+          const enabled = playable(key, chord.roman);
+          return (
+            <button key={id} type="button" disabled={!enabled} aria-pressed={now}
+              onClick={() => state.startAt(key, state.activeChords.findIndex((item) => item.roman === chord.roman))}
+              className={`flex items-baseline justify-between gap-1 rounded-md border px-2 py-1.5 text-left text-sm transition ${now ? 'border-brand bg-brand text-white' : enabled ? 'border-line bg-surface text-ink hover:border-brand' : 'border-transparent text-ink-soft/40'}`}>
+              <span className="font-semibold">{chord.symbol}</span>
+              {direction && <span className={`text-[11px] tabular-nums ${now ? 'text-white/85' : direction === 'UP' ? 'text-brand' : 'text-ink-soft'}`}>{direction === 'UP' ? '6→1' : '1→6'}</span>}
+            </button>
+          );
+        }))}
+      </div>
     </div>
   );
 }

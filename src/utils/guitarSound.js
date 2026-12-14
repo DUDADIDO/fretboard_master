@@ -147,3 +147,26 @@ export function playWrong(volume = 0.32) {
     oscillator.stop(end + 0.02);
   }
 }
+
+// 정답 소리. 마이크 음높이 검출 범위(1400Hz 이하) 밖의 맑은 사인파라 기타 소리로 잘못 듣지 않는다.
+// 'note': 한 음 맞음(짧은 띵), 'done': 코드·문제 하나 완성(두 음 올라가는 차임)
+export function playRight(kind = 'note', volume = 0.22) {
+  const context = getContext();
+  if (!context) return;
+  const now = context.currentTime;
+  const notes = kind === 'done' ? [[1760, 0], [2349, 0.09]] : [[2093, 0]];
+  for (const [frequency, delay] of notes) {
+    const start = now + delay;
+    const length = kind === 'done' ? 0.32 : 0.12;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    const oscillator = context.createOscillator();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + length + 0.02);
+  }
+}
