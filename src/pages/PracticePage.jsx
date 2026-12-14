@@ -83,8 +83,9 @@ export default function PracticePage() {
   const direct = useDirectPractice();
   const twoFiveSweep = useTwoFiveOnePractice();
   const twoFiveSevenOne = useTwoFiveOnePractice('SEVEN_ONE');
-  const isTwoFive = mode === 'two-five-one' || mode === 'two-five-one-71';
-  const twoFive = mode === 'two-five-one-71' ? twoFiveSevenOne : twoFiveSweep;
+  const twoFiveAlternate = useTwoFiveOnePractice('ALTERNATE');
+  const isTwoFive = mode === 'two-five-one' || mode === 'two-five-one-71' || mode === 'two-five-one-alt';
+  const twoFive = mode === 'two-five-one-71' ? twoFiveSevenOne : mode === 'two-five-one-alt' ? twoFiveAlternate : twoFiveSweep;
 
   const state = mode === 'third' ? third : mode === 'pentatonic' ? penta : mode === 'chord-tone' ? chord : isTwoFive ? twoFive : mode === 'direct' ? direct : base;
   const modeMeta = MODES.find((item) => item.id === mode);

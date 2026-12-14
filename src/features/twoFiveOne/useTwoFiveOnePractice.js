@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getChordToneHint } from '../../utils/chords.js';
 import { isSamePitchClass } from '../../utils/notes.js';
-import { CHART_KEYS, getHandPath, getTwoFiveOne, GUIDE_DEGREES, keyLabel, nextPositionOffset, SEVEN_ONE_PER_STRING, SEVEN_ONE_TAIL_BELOW, SWEEP_DIRECTIONS } from '../../utils/twoFiveOne.js';
+import { alternateDirection, CHART_KEYS, DIRECTION_LABELS, getHandPath, getTwoFiveOne, GUIDE_DEGREES, keyLabel, nextPositionOffset, SEVEN_ONE_PER_STRING, SEVEN_ONE_TAIL_BELOW } from '../../utils/twoFiveOne.js';
 
 const ALL_STRINGS = [1, 2, 3, 4, 5, 6];
 // 한 줄 연습의 '6→1→6 순차': 코드 하나를 끝낼 때마다 다음 줄로 (지판 음 찾기의 6→1→6 순차와 같은 순서)
 export const STRING_SEQUENCE = [6, 5, 4, 3, 2, 1, 1, 2, 3, 4, 5, 6];
 export const CHORD_ROMANS = ['ii', 'V', 'I'];
 
+// initialPractice 'ALTERNATE': 포지션 훑기를 코드마다 6→1 / 1→6 번갈아 (Dm7 상행 → G7 하행 → CΔ7 상행 → Gm7 하행 …)
 // initialPractice 'SEVEN_ONE': 6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)로 b7·1을 같은 줄에서 잡는 별도 모드
 export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const [practice, setPractice] = useState(initialPractice);
@@ -29,6 +30,7 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const [chordFilter, setChordFilter] = useState(CHORD_ROMANS);
   const [keyPool, setKeyPool] = useState(CHART_KEYS);
   const [chordIndex, setChordIndex] = useState(0);
+  const [turn, setTurn] = useState(0); // 번갈아 모드에서 지금까지 끝낸 코드 수. 키가 바뀌어도 이어진다.
   const [step, setStep] = useState(0);
   const [rootFret, setRootFret] = useState(null);
   const [found, setFound] = useState([]);
@@ -44,11 +46,13 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   // 포지션 훑기: 시작 위치 근처 루트에서 출발해 줄마다 두 음씩 1→3→5→7→1… 이어 간다.
   // 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 간다.
   const sevenOne = practice === 'SEVEN_ONE';
-  const sweep = practice === 'SWEEP' || sevenOne;
+  const alternate = practice === 'ALTERNATE';
+  const sweep = practice === 'SWEEP' || sevenOne || alternate;
+  const chordDirection = alternate ? alternateDirection(turn) : direction;
   const position = rangeStart + offset;
   const lastFret = rangeEnd + offset;
   const width = lastFret - position + 1;
-  const tones = useMemo(() => sweep ? getHandPath(chordTones, position, direction, sevenOne ? SEVEN_ONE_PER_STRING : undefined, { tailBelow: sevenOne ? SEVEN_ONE_TAIL_BELOW : 0 }) : chordTones, [sevenOne, chordTones, direction, position, sweep, width]);
+  const tones = useMemo(() => sweep ? getHandPath(chordTones, position, chordDirection, sevenOne ? SEVEN_ONE_PER_STRING : undefined, { tailBelow: sevenOne ? SEVEN_ONE_TAIL_BELOW : 0 }) : chordTones, [sevenOne, chordTones, chordDirection, position, sweep, width]);
   const stringSeq = !sweep && string === 'SEQ';
   const currentString = stringSeq ? STRING_SEQUENCE[seqIndex] : string;
   const activeStrings = sweep || currentString === 0 ? ALL_STRINGS : [currentString];
@@ -57,6 +61,7 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const restart = useCallback(() => { setChordIndex(0); resetChord(); }, [resetChord]);
   useEffect(restart, [key, progressionMode, string, toneSet, keyOrder, chordFilter, practice, position, width, direction, restart]);
   useEffect(() => { setSeqIndex(0); }, [string, practice]);
+  useEffect(() => { setTurn(0); }, [practice, progressionMode, toneSet, keyOrder, chordFilter, rangeStart, rangeEnd]);
   useEffect(() => { setOffset(0); setKeysDone(0); }, [rangeStart, rangeEnd, shift, shiftBy, keyOrder, keyPool, practice]);
   // 시작 프렛을 바꾸면 폭은 유지한다.
   const moveStart = useCallback((value) => {
@@ -96,9 +101,10 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
 
   const advanceChord = useCallback(() => {
     if (stringSeq) setSeqIndex((index) => (index + 1) % STRING_SEQUENCE.length);
+    if (alternate) setTurn((value) => value + 1);
     if (chordIndex < lastIndex) { setChordIndex(chordIndex + 1); resetChord(); }
     else nextKey();
-  }, [chordIndex, lastIndex, nextKey, resetChord, stringSeq]);
+  }, [alternate, chordIndex, lastIndex, nextKey, resetChord, stringSeq]);
 
   const click = useCallback((node) => {
     if (!activeStrings.includes(node.string) || step >= tones.length) return;
@@ -122,11 +128,11 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const where = currentString === 0 ? '아무 줄에서' : `${currentString}번 줄에서${stringSeq ? ` (6→1→6 ${seqIndex + 1}/${STRING_SEQUENCE.length})` : ''}`;
   const name = showNames ? ` (${current.name})` : '';
   const ask = !sweep ? `${where} ${current.degree}${name}를 찾으세요`
-    : step === 0 ? `${SWEEP_DIRECTIONS[direction]} · 6번줄 루트 1${name}에서 시작`
-      : `${SWEEP_DIRECTIONS[direction]} · 다음 ${current.degree}${name}`;
-  const hint = sevenOne ? '6번줄은 루트만 치고, 그다음 줄부터 (3·5) (7·1)을 두 음씩 번갈아 이어 가세요. b7(7)과 1은 같은 줄이에요. 왕복이면 6번줄까지 내려와 루트 다음 7까지 쳐요(내려올 때도 줄마다 5·3, 1·7). 손은 오른쪽으로 서서히 옮겨 가요.' : sweep ? '루트에서 시작해 줄마다 두 음씩 1→3→5→7→1… 이어 가세요. 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 가요.' : complete || rootFret == null || currentString === 0 ? '루트를 찾은 뒤 같은 줄 기준으로 힌트가 표시됩니다.' : getChordToneHint(rootFret, currentString, current.degree);
+    : step === 0 ? `${DIRECTION_LABELS[chordDirection]} · ${chordDirection === 'DOWN' ? `1번줄 ${current.degree}${name}에서 시작` : `6번줄 루트 1${name}에서 시작`}`
+      : `${DIRECTION_LABELS[chordDirection]} · 다음 ${current.degree}${name}`;
+  const hint = alternate ? '코드마다 방향을 번갈아 가요. 첫 코드는 6번줄 루트에서 1번줄까지 올라가고, 다음 코드는 1번줄에서 같은 포지션을 거꾸로 6번줄 루트까지 내려와요. 줄마다 두 음씩이에요.' : sevenOne ? '6번줄은 루트만 치고, 그다음 줄부터 (3·5) (7·1)을 두 음씩 번갈아 이어 가세요. b7(7)과 1은 같은 줄이에요. 왕복이면 6번줄까지 내려와 루트 다음 7까지 쳐요(내려올 때도 줄마다 5·3, 1·7). 손은 오른쪽으로 서서히 옮겨 가요.' : sweep ? '루트에서 시작해 줄마다 두 음씩 1→3→5→7→1… 이어 가세요. 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 가요.' : complete || rootFret == null || currentString === 0 ? '루트를 찾은 뒤 같은 줄 기준으로 힌트가 표시됩니다.' : getChordToneHint(rootFret, currentString, current.degree);
   return {
-    practice, setPractice, sweep, sevenOne, position, lastFret, width, rangeStart, rangeEnd, moveStart, setRangeEnd, setSpan, setRange, shift, setShift, shiftBy, setShiftBy, offset,
+    practice, setPractice, sweep, sevenOne, alternate, chordDirection, position, lastFret, width, rangeStart, rangeEnd, moveStart, setRangeEnd, setSpan, setRange, shift, setShift, shiftBy, setShiftBy, offset,
     direction, setDirection,
     progressionMode, setProgressionMode, keyLabel: (value) => keyLabel(value, progressionMode),
     keyOrder, setKeyOrder, key, setKey, string, setString, toneSet, setToneSet, showNames, setShowNames,

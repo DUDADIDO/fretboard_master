@@ -7,10 +7,10 @@ export default function TwoFiveOneControls({ state }) {
   return (
     <div className="control-stack">
       <Section title="연습 방법">
-        {!state.sevenOne && <Field label="연습 방식"><Segmented ariaLabel="ii-V-I 연습 방식" value={state.practice} onChange={state.setPractice} options={[{ value: 'SWEEP', label: '포지션 훑기' }, { value: 'STRING', label: '한 줄 1·3·5·7' }]} /></Field>}
+        {!state.sevenOne && !state.alternate && <Field label="연습 방식"><Segmented ariaLabel="ii-V-I 연습 방식" value={state.practice} onChange={state.setPractice} options={[{ value: 'SWEEP', label: '포지션 훑기' }, { value: 'STRING', label: '한 줄 1·3·5·7' }]} /></Field>}
         {state.sweep ? (
           <>
-            <Field label="방향"><Segmented ariaLabel="훑는 방향" value={state.direction} onChange={state.setDirection} options={Object.entries(SWEEP_DIRECTIONS).map(([value, label]) => ({ value, label }))} /></Field>
+            {state.alternate ? <Field label="방향"><p className="w-full text-sm text-ink">코드마다 6→1 상행 / 1→6 하행 번갈아</p></Field> : <Field label="방향"><Segmented ariaLabel="훑는 방향" value={state.direction} onChange={state.setDirection} options={Object.entries(SWEEP_DIRECTIONS).map(([value, label]) => ({ value, label }))} /></Field>}
             <Field label="시작 위치">
               <Select label="시작 프렛" value={state.rangeStart} onChange={(value) => state.moveStart(Number(value))}>{Array.from({ length: 23 }, (_, fret) => <option key={fret} value={fret}>6번줄 {fret}프렛 근처 루트</option>)}</Select>
               <p className="w-full text-xs leading-relaxed text-ink-soft">{state.sevenOne ? '6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)을 이어 가요. 왕복이면 6번줄에서 루트 다음 7까지 쳐요.' : '줄마다 두 음씩 1→3→5→7을 이어 가요.'}</p>

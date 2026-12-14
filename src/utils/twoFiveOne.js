@@ -56,6 +56,9 @@ export function getTwoFiveOne(key, mode = 'MAJOR') {
 
 // 코드마다 새 포지션이라 항상 6번줄 루트에서 시작한다.
 export const SWEEP_DIRECTIONS = { UP: '6→1 상행', UPDOWN: '6→1→6 왕복' };
+// 번갈아 모드: 코드마다 6→1 상행과 1→6 하행을 번갈아 친다. 하행은 같은 포지션의 상행 경로를 거꾸로(1번줄 꼭대기 → 6번줄 루트).
+export const DIRECTION_LABELS = { ...SWEEP_DIRECTIONS, DOWN: '1→6 하행' };
+export const alternateDirection = (turn) => (turn % 2 === 0 ? 'UP' : 'DOWN');
 
 export const POSITION_SHIFTS = { OFF: '고정', KEY: '키마다 위로', CYCLE: '한 바퀴 돌면 위로' };
 
@@ -71,7 +74,7 @@ const OPEN_PITCH = [null, 24, 19, 15, 10, 5, 0];
 // 루트에서 출발해 줄마다 두 음씩 1→3→5→7→1… 음높이 순서로 이어 가는 경로.
 // 6번줄 루트에서 1번줄까지 올라가며 줄을 넘어갈 때마다 손이 조금씩 오른쪽으로 옮겨 간다.
 // 예) C키 Dm7, 10프렛: 6줄 10·13 → 5줄 12·15 → 4줄 12·15 → 3줄 14·17 → 2줄 15·18 → 1줄 17·20
-// direction: 'UP'(6→1), 'UPDOWN'(올라갔다 완전히 거꾸로 6번줄 루트까지. 1번줄 마지막 음은 두 번 친다)
+// direction: 'UP'(6→1), 'DOWN'(같은 길을 1→6), 'UPDOWN'(올라갔다 완전히 거꾸로 6번줄 루트까지. 1번줄 마지막 음은 두 번 친다)
 // tailBelow: 왕복 끝에 6번줄 루트 아래로 더 칠 코드톤 수
 // perString: 6번줄부터 줄마다 칠 음 수.
 export const NOTES_PER_STRING = [2, 2, 2, 2, 2, 2];
@@ -134,6 +137,7 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
     return { ...item, hand: [low, Math.max(low + 3, ...frets)], pass: 0, anchor: item.degree === '1' };
   };
   const withHand = path.map(handFor);
+  if (direction === 'DOWN') return [...withHand].reverse();
   if (direction !== 'UPDOWN') return withHand;
   return [...withHand, ...[...withHand].reverse().map((item) => ({ ...item, pass: 1 })), ...tail.map((item) => ({ ...handFor(item), pass: 1 }))];
 }

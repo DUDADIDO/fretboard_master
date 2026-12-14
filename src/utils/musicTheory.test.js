@@ -213,3 +213,18 @@ describe('기타 소리 음높이', () => {
     expect(fretFrequency(6, 12)).toBeCloseTo(fretFrequency(6, 0) * 2, 6);
   });
 });
+
+describe('ii-V-I 번갈아 6→1 / 1→6', async () => {
+  const { getHandPath, getTwoFiveOne, alternateDirection } = await import('./twoFiveOne.js');
+  it('코드마다 상행·하행을 번갈아 간다', () => {
+    expect([0, 1, 2, 3, 4].map(alternateDirection)).toEqual(['UP', 'DOWN', 'UP', 'DOWN', 'UP']);
+  });
+  it('하행은 같은 포지션 상행 경로를 거꾸로: 1번줄에서 시작해 6번줄 루트로 끝난다', () => {
+    const g7 = getTwoFiveOne('C')[1].tones;
+    const up = getHandPath(g7, 5, 'UP');
+    const down = getHandPath(g7, 5, 'DOWN');
+    expect(down.map((item) => item.key)).toEqual([...up].reverse().map((item) => item.key));
+    expect(down[0].string).toBe(1);
+    expect(down.at(-1)).toMatchObject({ string: 6, degree: '1' });
+  });
+});
