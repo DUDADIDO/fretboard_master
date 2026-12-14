@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStoredState } from '../../hooks/useStoredState.js';
 import { BASIC_MAX_FRET } from '../../utils/fretboard.js';
 import { canonicalNote, getNotePool } from '../../utils/notes.js';
 import { dueCount, gradeFor, pickNext, review } from '../../utils/srs.js';
@@ -7,8 +8,8 @@ const SEQUENCE = [6, 5, 4, 3, 2, 1, 1, 2, 3, 4, 5, 6];
 
 // weakReview: 약점 복습(FSRS)으로 다음 문제를 고를지. 기록은 켜고 끔과 상관없이 남긴다(6→1→6 순차는 제외).
 export function useNotePractice(mode, board, noteTypes, weakReview = false) {
-  const [oneString, setOneString] = useState(1);
-  const [multiStrings, setMultiStrings] = useState([1, 2, 3, 4, 5, 6]);
+  const [oneString, setOneString] = useStoredState('fretmaster.notes.oneString', 1);
+  const [multiStrings, setMultiStrings] = useStoredState('fretmaster.notes.multiStrings', [1, 2, 3, 4, 5, 6]);
   const [target, setTarget] = useState('C');
   const [targetString, setTargetString] = useState(null);
   const [sequenceIndex, setSequenceIndex] = useState(0);

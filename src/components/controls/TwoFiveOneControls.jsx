@@ -45,6 +45,10 @@ export default function TwoFiveOneControls({ state, pattern = null }) {
         {state.usesPool && <Field label="출제 키"><ChipGroup label="출제 키" value={state.keyPool} onChange={state.setKeyPool} options={CHART_KEYS.map((key) => ({ value: key, label: key }))} /></Field>}
       </Section>
 
+      <Section title="키별 기록">
+        <KeyStats state={state} />
+      </Section>
+
       <Section title="도움">
         <Switch label="음이름 힌트" description="문제 설명에 찾을 음 이름(예: D)을 같이 보여줘요" checked={state.showNames} onChange={state.setShowNames} />
         <details className="settings-details"><summary>{state.keyLabel(state.key)} 코드톤 표</summary>
@@ -95,5 +99,32 @@ function StartChart({ state }) {
         }))}
       </div>
     </div>
+  );
+}
+
+// 키·코드별 평균 시간과 실수. 약한 키(점수 높은 순)를 표시하고 그 키만 골라 연습할 수 있다.
+function KeyStats({ state }) {
+  const weak = state.weakKeys.slice(0, 4);
+  const cell = (key, roman) => {
+    const row = state.stats[`${state.progressionMode}-${key}-${roman}`];
+    if (!row) return <td key={roman} className="py-1 text-ink-soft/50">-</td>;
+    const done = row.runs - row.fails;
+    return <td key={roman} className="py-1 tabular-nums">{done ? (row.ms / done / 1000).toFixed(1) : '-'}초{row.misses ? <span className="text-danger"> ·{row.misses}</span> : null}</td>;
+  };
+  if (!state.weakKeys.length) return <p className="text-xs leading-relaxed text-ink-soft">코드를 치면 키·코드마다 걸린 시간과 실수가 쌓여요. 어느 키가 약한지 여기서 볼 수 있어요.</p>;
+  return (
+    <>
+      <p className="text-xs leading-relaxed text-ink-soft">코드 하나에 걸린 평균 시간 · <span className="text-danger">실수 횟수</span>. 약한 키: <b className="text-ink">{weak.join(', ')}</b></p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn btn-primary" onClick={() => state.practiceWeak(4)}>약한 키 {weak.length}개만 연습</button>
+        <button type="button" className="btn btn-outline" onClick={() => { if (window.confirm('키별 기록을 모두 지울까요?')) state.clearStats(); }}>기록 지우기</button>
+      </div>
+      <details className="settings-details w-full"><summary>키별 기록 표</summary>
+        <table className="mt-2 w-full table-fixed text-left text-xs">
+          <thead className="text-ink-soft"><tr><th className="w-12 py-1">키</th>{state.progression.map((chord) => <th key={chord.roman}>{chord.label}</th>)}</tr></thead>
+          <tbody>{CHART_KEYS.map((key) => <tr key={key} className={weak.includes(key) ? 'font-semibold text-danger' : 'text-ink'}><td className="py-1 font-bold">{key}</td>{['ii', 'V', 'I'].map((roman) => cell(key, roman))}</tr>)}</tbody>
+        </table>
+      </details>
+    </>
   );
 }

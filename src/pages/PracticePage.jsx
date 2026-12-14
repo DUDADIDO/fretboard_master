@@ -5,7 +5,9 @@ import { createFretboard, BASIC_MAX_FRET, MAX_FRET } from '../utils/fretboard.js
 import { getPitchClass, noteLabel, spellingPreference } from '../utils/notes.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import { useStoredState } from '../hooks/useStoredState.js';
-import { useMicPitch } from '../hooks/useMicPitch.js';
+import { semitoneToName, useMicPitch } from '../hooks/useMicPitch.js';
+import { useMetronome } from '../hooks/useMetronome.js';
+import MetronomeBar from '../components/MetronomeBar.jsx';
 import { useTheme } from '../hooks/useTheme.js';
 import { fretSemitone, loadGuitar, playFret, playRight, playWrong, WRONG_SOUND_MS } from '../utils/guitarSound.js';
 import { judgeHeard } from '../utils/noteTracker.js';
@@ -174,9 +176,49 @@ export default function PracticePage() {
     const turn = micTarget();
     if (!turn || judgeHeard(semitone, turn.target, turn) !== 'wrong') return;
     practiceLog.miss(...logArgs);
+    if (isTwoFive) twoFive.noteMiss();
+    // 고개를 들었을 때 무엇을 잘못 쳤는지 바로 보이게 크게 띄운다.
+    const name = (value) => turn.anyOctave ? semitoneToName(value).replace(/\d+$/, '') : semitoneToName(value);
+    showNotice({ tone: 'wrong', text: `들린 음 ${name(semitone)}`, sub: `정답 ${name(turn.target)}` });
     damage();
   };
   const mic = useMicPitch(onHeard, micDevice, onMissed);
+  // 화면 위쪽에 잠깐 크게 띄우는 알림(틀린 음, 키 완료 기록)
+  const [notice, setNotice] = useState(null);
+  const noticeTimer = useRef(0);
+  const showNotice = (value, ms = 1800) => {
+    window.clearTimeout(noticeTimer.current);
+    setNotice({ ...value, at: Date.now() });
+    noticeTimer.current = window.setTimeout(() => setNotice(null), ms);
+  };
+  useEffect(() => {
+    const summary = twoFive.keySummary;
+    if (!isTwoFive || !summary || Date.now() - summary.at > 1000) return;
+    const done = summary.chords - summary.fails;
+    showNotice({ tone: 'right', text: `${summary.label} 완료`, sub: `코드당 평균 ${done ? (summary.ms / done / 1000).toFixed(1) : '-'}초 · 실수 ${summary.misses}${summary.fails ? ` · 시간 초과 ${summary.fails}` : ''}` }, 2600);
+  }, [twoFive.keySummary]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 메트로놈: ii-V-I 훑기에서 박자에 맞춰 연습. 코드 넘김을 마디로 정하면 그 마디가 끝날 때 다음 코드로 넘어간다.
+  const [bpm, setBpm] = useStoredState('fretmaster.metronome.bpm', 80);
+  const [barsPerChord, setBarsPerChord] = useStoredState('fretmaster.251.barsPerChord', 0);
+  const [chordBar, setChordBar] = useState(0);
+  const chordBarStart = useRef(0);
+  const live = useRef({});
+  live.current = { twoFive, barsPerChord };
+  const metronome = useMetronome(bpm, (bar) => {
+    const { twoFive: current, barsPerChord: bars } = live.current;
+    if (bar === 0) { current.restartChord(); chordBarStart.current = 0; setChordBar(0); return; } // 카운트인이 끝나면 지금 코드를 처음부터
+    if (bars && bar - chordBarStart.current >= bars) { current.advance(); chordBarStart.current = bar; }
+    setChordBar(bar - chordBarStart.current);
+  });
+  const metronomeMode = isTwoFive && twoFive.sweep;
+  const timed = metronomeMode && metronome.running && barsPerChord > 0;
+  useEffect(() => { if (!metronomeMode) metronome.stop(); }, [metronomeMode, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    [twoFiveSweep, twoFiveSevenOne, twoFiveAlternate].forEach((item) => item.setHoldAdvance(timed && item === twoFive));
+    // 마디 넘김을 끄면 다 친 채 기다리던 코드는 바로 넘어간다.
+    if (!timed && twoFive.complete) twoFive.advance();
+  }, [timed]); // eslint-disable-line react-hooks/exhaustive-deps
   const damage = () => {
     if (wrongSound) { playWrong(); mic.pause(WRONG_SOUND_MS + 150); }
     damageRef.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
@@ -287,7 +329,8 @@ export default function PracticePage() {
       </section>}
     </div>
   );
-  const controls = mode === 'pentatonic' ? <section className="control-panel card"><PentatonicActions state={penta} /></section> : null;
+  const controls = mode === 'pentatonic' ? <section className="control-panel card"><PentatonicActions state={penta} /></section>
+    : metronomeMode ? <section className="control-panel card"><MetronomeBar metronome={metronome} bpm={bpm} setBpm={setBpm} barsPerChord={barsPerChord} setBarsPerChord={setBarsPerChord} chordBar={chordBar} /></section> : null;
   const headerStatus = mode === 'chord-tone' ? <ChordDegreeProgress degrees={chord.tones.map((tone) => tone.degree)} step={chord.step} /> : isTwoFive ? <TwoFiveOneProgress progression={twoFive.activeChords} chordIndex={twoFive.chordIndex} degrees={twoFive.tones.map((tone) => tone.degree)} step={twoFive.step} total={twoFive.sweep ? twoFive.tones.length : 0} /> : state.status;
   const header = <QuizHeader eyebrow={`${isNoteMode ? `${navMode.label} · ${modeMeta.label}` : modeMeta.label}${realPractice && mode !== 'direct' ? ' · 실전 연습' : ''}`} target={mode === 'direct' ? null : target} description={state.description} status={headerStatus} />;
   const fretboard = mode === 'direct' ? <DirectPracticePanel state={direct} mic={mic} /> : <Fretboard board={board} showFrets={fretNumbers} skin={skin} range={range} activeStrings={state.activeStrings} getNodeView={getNodeView} onNodeClick={onNodeClick} />;
@@ -301,6 +344,7 @@ export default function PracticePage() {
       </div>
       <div ref={damageRef} aria-hidden="true" className="damage-flash" />
       <div ref={rightRef} aria-hidden="true" className="right-flash" />
+      {notice && <div key={notice.at} role="status" className={`notice-toast ${notice.tone === 'wrong' ? 'is-wrong' : 'is-right'}`}><strong>{notice.text}</strong>{notice.sub && <span>{notice.sub}</span>}</div>}
       <Overlay open={settingsOpen} onClose={() => setSettingsOpen(false)} title="설정">{settings}</Overlay>
       <HelpDialog open={helpOpen} navMode={navMode} mode={mode} firstVisit={!seenGuide} onClose={() => { setHelpOpen(false); setSeenGuide(true); }} />
       {mode !== 'direct' && <RotateDevice />}

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useStoredState } from '../../hooks/useStoredState.js';
 import { CHORDS, getChordToneHint, getChordTones } from '../../utils/chords.js';
 import { getNotePool, isSamePitchClass, noteLabel, spellingPreference } from '../../utils/notes.js';
 
 const RANDOM_SEQ = 'RANDOM_SEQ';
 
 export function useChordTonePractice(noteTypes, preference = 'BOTH') {
-  const [quality, setQuality] = useState('MAJ7');
-  const [practice, setPractice] = useState('DIRECT');
-  const [root, setRoot] = useState('C');
-  const [string, setString] = useState(6);
+  const [quality, setQuality] = useStoredState('fretmaster.chordTone.quality', 'MAJ7');
+  const [practice, setPractice] = useStoredState('fretmaster.chordTone.practice', 'DIRECT');
+  const [root, setRoot] = useStoredState('fretmaster.chordTone.root', 'C');
+  const [string, setString] = useStoredState('fretmaster.chordTone.string', 6);
   const [step, setStep] = useState(0);
   const [rootFret, setRootFret] = useState(null);
   const [found, setFound] = useState(new Set());

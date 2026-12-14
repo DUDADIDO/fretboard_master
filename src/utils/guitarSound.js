@@ -170,3 +170,23 @@ export function playRight(kind = 'note', volume = 0.22) {
     oscillator.stop(start + length + 0.02);
   }
 }
+
+// 메트로놈. 오디오 시계(초)로 미리 예약해야 박자가 흔들리지 않는다.
+export function audioClock() {
+  return getContext();
+}
+// 마이크 음높이 검출 범위(1400Hz 이하) 밖의 짧은 소리라 기타 음으로 잘못 듣지 않는다. accent: 마디 첫 박
+export function scheduleClick(time, accent = false, volume = 0.5) {
+  const context = getContext();
+  if (!context) return;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(accent ? volume : volume * 0.6, time + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.04);
+  const oscillator = context.createOscillator();
+  oscillator.type = 'triangle';
+  oscillator.frequency.value = accent ? 2637 : 1760;
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(time);
+  oscillator.stop(time + 0.05);
+}

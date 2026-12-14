@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useStoredState } from '../../hooks/useStoredState.js';
 import { getNotePool } from '../../utils/notes.js';
 import { createSession, advanceSession } from './session.js';
 
 export function useDirectPractice() {
-  const [session, setSession] = useState(() => ({ ...createSession(), noteTypes: { natural: true, sharp: true, flat: true } }));
+  // 출제 방식과 ♯/♭ 포함 여부는 새로고침해도 기억한다.
+  const [prefs, setPrefs] = useStoredState('fretmaster.direct.prefs', null);
+  const [session, setSession] = useState(() => prefs
+    ? { ...createSession(prefs.practice, undefined, 1, getNotePool(prefs.noteTypes)), noteTypes: prefs.noteTypes }
+    : { ...createSession(), noteTypes: { natural: true, sharp: true, flat: true } });
+  useEffect(() => { setPrefs({ practice: session.practice, noteTypes: session.noteTypes }); }, [session.practice, session.noteTypes, setPrefs]);
   const isAllOnce = session.practice === 'ALL_ONCE';
   return {
     ...session,

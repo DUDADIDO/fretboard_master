@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useStoredState } from '../../hooks/useStoredState.js';
 import { getPentatonicTargets, PENTA_STEPS } from '../../utils/pentatonic.js';
 import { noteLabel, spellingPreference, transpose } from '../../utils/notes.js';
 
@@ -6,11 +7,11 @@ const ORDER = [6, 5, 4, 3, 2, 1];
 const shuffled = () => [...ORDER].sort(() => Math.random() - 0.5);
 
 export function usePentatonicPractice(preference = 'BOTH') {
-  const [root, setRoot] = useState('E');
-  const [quality, setQuality] = useState('MAJOR');
-  const [position, setPosition] = useState(1);
-  const [practice, setPractice] = useState('GUIDED');
-  const [keepPrevious, setKeepPrevious] = useState(true);
+  const [root, setRoot] = useStoredState('fretmaster.penta.root', 'E');
+  const [quality, setQuality] = useStoredState('fretmaster.penta.quality', 'MAJOR');
+  const [position, setPosition] = useStoredState('fretmaster.penta.position', 1);
+  const [practice, setPractice] = useStoredState('fretmaster.penta.practice', 'GUIDED');
+  const [keepPrevious, setKeepPrevious] = useStoredState('fretmaster.penta.keepPrevious', true);
   const [preview, setPreview] = useState(false);
   const [hint, setHint] = useState(false);
   const [found, setFound] = useState(new Set());

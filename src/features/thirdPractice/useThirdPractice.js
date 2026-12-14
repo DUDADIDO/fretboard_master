@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStoredState } from '../../hooks/useStoredState.js';
 import { getThirdTargets } from '../../utils/intervals.js';
 import { getNotePool, isSamePitchClass, noteLabel, spellingPreference, transpose } from '../../utils/notes.js';
 
 export function useThirdPractice(board, noteTypes, preference = 'BOTH') {
-  const [quality, setQuality] = useState('MAJOR');
-  const [practice, setPractice] = useState('RANDOM');
-  const [selectedNotes, setSelectedNotes] = useState(['C']);
-  const [selectedStrings, setSelectedStrings] = useState([1, 2, 3, 4, 5, 6]);
+  const [quality, setQuality] = useStoredState('fretmaster.third.quality', 'MAJOR');
+  const [practice, setPractice] = useStoredState('fretmaster.third.practice', 'RANDOM');
+  const [selectedNotes, setSelectedNotes] = useStoredState('fretmaster.third.selectedNotes', ['C']);
+  const [selectedStrings, setSelectedStrings] = useStoredState('fretmaster.third.selectedStrings', [1, 2, 3, 4, 5, 6]);
   const [task, setTask] = useState({ note: 'C', string: 6 });
   const [phase, setPhase] = useState('ROOT');
   const [rootFret, setRootFret] = useState(null);
