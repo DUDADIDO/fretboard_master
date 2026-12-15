@@ -39,6 +39,9 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const [step, setStep] = useState(0);
   const [rootFret, setRootFret] = useState(null);
   const [found, setFound] = useState([]);
+  // 이전 줄 유지(한 줄 6→1→6 순차): 같은 키에서 앞서 끝낸 줄의 코드톤을 계속 보여 준다. [{ key, string, degree }]
+  const [keepPrevious, setKeepPrevious] = useStoredState(`fretmaster.251.${initialPractice}.keepPrevious`, true);
+  const [kept, setKept] = useState([]);
   const [wrongKey, setWrongKey] = useState(null);
   // 메트로놈으로 마디마다 코드를 넘길 때는 다 쳐도 바로 넘어가지 않고 마디가 바뀔 때 넘어간다.
   const [holdAdvance, setHoldAdvance] = useState(false);
@@ -74,6 +77,8 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
 
   const resetChord = useCallback(() => { setStep(0); setRootFret(null); setFound([]); setWrongKey(null); chordStart.current = performance.now(); chordMisses.current = 0; }, []);
   const restart = useCallback(() => { setChordIndex(pendingChord.current ?? 0); pendingChord.current = null; resetChord(); keyRun.current = { ms: 0, misses: 0, chords: 0, fails: 0 }; }, [resetChord]);
+  useEffect(() => setKept([]), [key, progressionMode, string, toneSet, chordFilter, practice, keepPrevious]);
+  useEffect(() => { if (seqIndex === 0) setKept([]); }, [seqIndex]);
   useEffect(restart, [key, progressionMode, string, toneSet, keyOrder, chordFilter, practice, pairing, position, width, direction, restart]);
   useEffect(() => { setSeqIndex(0); }, [string, practice]);
   useEffect(() => { setTurn(0); }, [practice, progressionMode, toneSet, keyOrder, chordFilter, rangeStart, rangeEnd, firstDirection]);
@@ -182,8 +187,9 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
     const turning = sweep && expected.pass === 1 && tones[step - 1]?.pass === 0;
     setFound((previous) => turning ? [...previous.filter((item) => item.anchor), entry] : [...previous, entry]);
     setStep(step + 1);
+    if (step === tones.length - 1 && stringSeq && keepPrevious) setKept((previous) => [...previous.filter((item) => item.string !== currentString), ...[...found, entry].map((item) => ({ ...item, string: currentString }))]);
     if (step === tones.length - 1) { record(false); if (!holdAdvance) window.setTimeout(advanceChord, 850); }
-  }, [activeStrings, advanceChord, found, holdAdvance, record, step, sweep, tones]);
+  }, [activeStrings, advanceChord, currentString, found, holdAdvance, keepPrevious, record, step, stringSeq, sweep, tones]);
 
   const complete = step >= tones.length;
   const current = tones[Math.min(step, tones.length - 1)];
@@ -192,8 +198,9 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const ask = !sweep ? `${where} ${current.degree}${name}를 찾으세요`
     : step === 0 ? `${DIRECTION_LABELS[chordDirection]} · ${chordDirection === 'DOWN' ? `1번줄 ${current.degree}도${name}에서 시작` : (current.degree === '1' ? `6번줄 루트 1${name}에서 시작` : `6번줄 ${current.degree}도${name}에서 시작`)}`
       : `${DIRECTION_LABELS[chordDirection]} · 다음 ${current.degree}${name}`;
-  const hint = alternate ? '코드마다 방향을 번갈아 가요. 첫 코드는 6번줄 루트에서 1번줄까지 올라가고, 다음 코드는 1번줄에서 같은 포지션을 거꾸로 6번줄 루트까지 내려와요. 줄마다 두 음씩이에요.' : sevenOne ? '6번줄은 루트만 치고, 그다음 줄부터 (3·5) (7·1)을 두 음씩 번갈아 이어 가세요. b7(7)과 1은 같은 줄이에요. 6번줄까지 내려와 루트 다음 7까지 쳐요(내려올 때도 줄마다 5·3, 1·7). 손은 오른쪽으로 서서히 옮겨 가요.' : sweep ? '루트에서 시작해 줄마다 두 음씩 1→3→5→7→1… 1번줄까지 올라간 뒤 같은 길로 6번줄 루트까지 내려오세요. 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 가요.' : complete || rootFret == null || currentString === 0 ? '루트를 찾은 뒤 같은 줄 기준으로 힌트가 표시됩니다.' : getChordToneHint(rootFret, currentString, current.degree);
+  const hint = alternate ? `코드마다 방향을 번갈아 가요. 상행은 6번줄에서 1번줄까지 올라가고, 다음 코드는 1번줄에서 같은 포지션을 거꾸로 6번줄까지 내려와요. 줄마다 두 음씩이에요${sevenOne ? '(6번줄도 루트 아래 7과 1, 두 음)' : ''}.` : sevenOne ? '6번줄은 루트만 치고, 그다음 줄부터 (3·5) (7·1)을 두 음씩 번갈아 이어 가세요. b7(7)과 1은 같은 줄이에요. 6번줄까지 내려와 루트 다음 7까지 쳐요(내려올 때도 줄마다 5·3, 1·7). 손은 오른쪽으로 서서히 옮겨 가요.' : sweep ? '루트에서 시작해 줄마다 두 음씩 1→3→5→7→1… 1번줄까지 올라간 뒤 같은 길로 6번줄 루트까지 내려오세요. 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 가요.' : complete || rootFret == null || currentString === 0 ? '루트를 찾은 뒤 같은 줄 기준으로 힌트가 표시됩니다.' : getChordToneHint(rootFret, currentString, current.degree);
   return {
+    keepPrevious, setKeepPrevious, kept: stringSeq && keepPrevious ? kept.filter((item) => item.string !== currentString) : [],
     holdAdvance, setHoldAdvance, advance, noteMiss, restartChord: resetChord, stats, weakKeys, practiceWeak, clearStats, keySummary,
     practice, setPractice, pairing, setPairing, sweep, sevenOne, alternate, chordDirection, firstDirection, setFirstDirection, startAt, turn, position, lastFret, width, rangeStart, rangeEnd, moveStart, setRangeEnd, setSpan, setRange, shift, setShift, shiftBy, setShiftBy, offset,
     direction,

@@ -14,6 +14,9 @@ export function useNotePractice(mode, board, noteTypes, weakReview = false) {
   const [targetString, setTargetString] = useState(null);
   const [sequenceIndex, setSequenceIndex] = useState(0);
   const [found, setFound] = useState(new Set());
+  // 이전 줄 유지(6→1→6 순차): 같은 음을 앞서 찾은 줄의 위치를 계속 보여 준다.
+  const [keepPrevious, setKeepPrevious] = useStoredState('fretmaster.notes.keepPrevious', true);
+  const [kept, setKept] = useState(new Set());
   const [wrongKey, setWrongKey] = useState(null);
 
   const pool = useMemo(() => getNotePool(noteTypes), [noteTypes]);
@@ -34,6 +37,7 @@ export function useNotePractice(mode, board, noteTypes, weakReview = false) {
     attempt.current = { id: mode === 'SEQ' ? null : `note:${nextTarget}@${nextString ?? 'all'}`, started: Date.now(), mistakes: 0 };
     setTarget(nextTarget);
     setFound(new Set());
+    setKept(new Set());
     setWrongKey(null);
     if (mode !== 'SEQ') setTargetString(nextString);
     if (mode === 'SEQ') {
@@ -70,14 +74,18 @@ export function useNotePractice(mode, board, noteTypes, weakReview = false) {
       if (mode === 'SEQ') {
         const nextIndex = (sequenceIndex + 1) % SEQUENCE.length;
         if (nextIndex === 0) startQuiz();
-        else { setSequenceIndex(nextIndex); setTargetString(SEQUENCE[nextIndex]); setFound(new Set()); }
+        else {
+          if (keepPrevious) setKept((previous) => new Set([...previous, ...found]));
+          setSequenceIndex(nextIndex); setTargetString(SEQUENCE[nextIndex]); setFound(new Set());
+        }
       } else startQuiz();
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [found.size, mode, sequenceIndex, startQuiz, targets.length]);
+  }, [found, found.size, keepPrevious, mode, sequenceIndex, startQuiz, targets.length]);
 
   const activeStrings = mode === 'ALL' ? [1, 2, 3, 4, 5, 6] : [targetString];
   return {
+    keepPrevious, setKeepPrevious, kept: mode === 'SEQ' && keepPrevious ? new Set([...kept].filter((key) => !key.startsWith(`${targetString}-`))) : new Set(),
     target, targetString, found, wrongKey, click, oneString, setOneString,
     multiStrings, setMultiStrings, activeStrings,
     description: mode === 'ALL' ? '0–12프렛 전체에서 같은 음을 모두 찾으세요' : `${targetString}번 줄에서 같은 음을 모두 찾으세요`,

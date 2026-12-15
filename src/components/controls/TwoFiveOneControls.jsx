@@ -2,7 +2,7 @@ import { alternateDirection, CHART_KEYS, getTwoFiveOne, POSITION_SHIFTS, PROGRES
 import { CHORD_ROMANS } from '../../features/twoFiveOne/useTwoFiveOnePractice.js';
 import { MAX_FRET } from '../../utils/fretboard.js';
 import ChipGroup from './ChipGroup.jsx';
-import { Field, Section, Segmented, Select, Switch } from './ControlPrimitives.jsx';
+import { Chip, Field, Section, Segmented, Select, Switch } from './ControlPrimitives.jsx';
 
 export default function TwoFiveOneControls({ state, pattern = null }) {
   return (
@@ -26,7 +26,8 @@ export default function TwoFiveOneControls({ state, pattern = null }) {
             </Field>
           </>
         ) : (
-          <Field label="줄"><Select label="ii-V-I 줄" value={state.string} onChange={(value) => state.setString(value === 'SEQ' ? 'SEQ' : Number(value))}><option value={0}>전체 줄</option><option value="SEQ">6→1→6 순차 (코드마다 다음 줄)</option>{[6, 5, 4, 3, 2, 1].map((string) => <option key={string} value={string}>{string}번줄</option>)}</Select></Field>
+          <><Field label="줄"><Select label="ii-V-I 줄" value={state.string} onChange={(value) => state.setString(value === 'SEQ' ? 'SEQ' : Number(value))}><option value={0}>전체 줄</option><option value="SEQ">6→1→6 순차 (코드마다 다음 줄)</option>{[6, 5, 4, 3, 2, 1].map((string) => <option key={string} value={string}>{string}번줄</option>)}</Select></Field>
+          {state.string === 'SEQ' && <Field label="이전 줄"><Chip active={state.keepPrevious} onClick={() => state.setKeepPrevious((value) => !value)}>이전 줄 유지 {state.keepPrevious ? 'ON' : 'OFF'}</Chip></Field>}</>
         )}
         <Field label="코드톤"><Segmented ariaLabel="찾을 코드톤" value={state.toneSet} onChange={state.setToneSet} options={[{ value: 'ALL', label: '1 3 5 7 전체' }, { value: 'GUIDE', label: '루트 + 가이드톤 3·7' }]} /></Field>
       </Section>

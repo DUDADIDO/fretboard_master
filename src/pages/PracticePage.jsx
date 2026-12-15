@@ -29,7 +29,7 @@ import GlobalControls from '../components/controls/GlobalControls.jsx';
 import StringSelector from '../components/controls/StringSelector.jsx';
 import ThirdControls from '../components/controls/ThirdControls.jsx';
 import PentatonicControls, { PentatonicActions } from '../components/controls/PentatonicControls.jsx';
-import { Field, Section, Segmented, Switch } from '../components/controls/ControlPrimitives.jsx';
+import { Chip, Field, Section, Segmented, Switch } from '../components/controls/ControlPrimitives.jsx';
 import { resetReview } from '../utils/srs.js';
 import { disconnect as disconnectLog, getConfig as getLogConfig, pendingCount, practiceLog } from '../utils/practiceLog.js';
 import ChordToneControls from '../components/controls/ChordToneControls.jsx';
@@ -260,9 +260,10 @@ export default function PracticePage() {
   const getModeNodeView = useCallback((node) => {
     const wrong = state.wrongKey === node.key;
     if (mode === 'third') {
-      const root = third.rootFret === node.fret && third.task.string === node.string;
-      const correct = root || third.found.has(node.key);
-      return { disabled: !third.activeStrings.includes(node.string), wrong, correct, tone: root ? 'tone-root' : 'tone-third', label: wrong ? noteLabel(node.note, spellingPreference(third.task.note, preference)) : root ? '1' : third.found.has(node.key) ? (third.quality === 'MAJOR' ? '3' : 'b3') : '' };
+      const keptTone = third.kept.find((item) => item.key === node.key);
+      const root = (third.rootFret === node.fret && third.task.string === node.string) || Boolean(keptTone?.root);
+      const correct = root || third.found.has(node.key) || Boolean(keptTone);
+      return { disabled: !third.activeStrings.includes(node.string), wrong, correct, tone: root ? 'tone-root' : 'tone-third', label: wrong ? noteLabel(node.note, spellingPreference(third.task.note, preference)) : root ? '1' : correct ? (third.quality === 'MAJOR' ? '3' : 'b3') : '' };
     }
     if (mode === 'pentatonic') {
       const target = penta.targets.find((item) => item.key === node.key);
@@ -281,12 +282,13 @@ export default function PracticePage() {
       return { disabled: node.string !== chord.string, wrong, correct, tone, label: wrong ? noteLabel(node.note, spellingPreference(chord.root, preference)) : degree };
     }
     if (isTwoFive) {
-      const hit = twoFive.found.find((item) => item.key === node.key);
+      const hit = twoFive.found.find((item) => item.key === node.key) ?? twoFive.kept.find((item) => item.key === node.key);
       const degree = hit?.degree ?? '';
       const tone = degree === '1' ? 'tone-root' : degree.includes('3') ? 'tone-third' : degree.includes('5') ? 'tone-fifth' : 'tone-seventh';
       return { disabled: !twoFive.activeStrings.includes(node.string) || twoFive.complete, wrong, correct: Boolean(hit), tone, label: wrong ? noteLabel(node.note, spellingPreference(twoFive.key, preference)) : degree };
     }
-    return { disabled: node.fret > BASIC_MAX_FRET || !base.activeStrings.includes(node.string), wrong, correct: base.found.has(node.key), tone: 'tone-note', label: wrong ? noteLabel(node.note, spellingPreference(base.target, preference)) : base.found.has(node.key) ? noteLabel(base.target, preference) : '' };
+    const baseFound = base.found.has(node.key) || base.kept.has(node.key);
+    return { disabled: node.fret > BASIC_MAX_FRET || !base.activeStrings.includes(node.string), wrong, correct: baseFound, tone: 'tone-note', label: wrong ? noteLabel(node.note, spellingPreference(base.target, preference)) : baseFound ? noteLabel(base.target, preference) : '' };
   }, [base, chord, isTwoFive, mode, penta, preference, state.wrongKey, third, twoFive]);
   // 표시 유지를 끄면 실제 기타처럼 방금 누른 정답만 잠깐 보여주고 루트를 포함해 이전에 찾은 위치는 모두 숨긴다.
   const getNodeView = useCallback((node) => {
@@ -320,6 +322,7 @@ export default function PracticePage() {
         {isNoteMode && <div className="control-stack"><Section title="연습 범위">
           <Field label="범위"><Segmented ariaLabel="음 찾기 범위" value={mode} onChange={(id) => navigate(`/practice/${id}`)} options={NOTE_MODES.map((id) => ({ value: id, label: MODES.find((item) => item.id === id).label }))} /></Field>
           <StringSelector mode={mode} oneString={base.oneString} setOneString={base.setOneString} multiStrings={base.multiStrings} setMultiStrings={base.setMultiStrings} />
+          {mode === 'sequence' && <Field label="이전 줄"><Chip active={base.keepPrevious} onClick={() => base.setKeepPrevious((value) => !value)}>이전 줄 유지 {base.keepPrevious ? 'ON' : 'OFF'}</Chip></Field>}
         </Section>
         <Section title="약점 복습">
           <Switch label="약점 위주로 내기" description="틀리거나 오래 걸린 음은 몇 분 안에 다시, 잘 아는 음은 가끔 내요(6→1→6 순차 제외)" checked={weakReview} onChange={setWeakReview} />
