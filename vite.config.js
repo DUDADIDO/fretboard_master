@@ -10,6 +10,7 @@ export default defineConfig({
     // 홈 화면에 설치해 앱처럼 쓰고, 한 번 연 뒤에는 인터넷 없이도 열리게 한다.
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Fretmaster · 기타 지판 연습',
