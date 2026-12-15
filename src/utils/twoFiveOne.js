@@ -113,7 +113,8 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
       for (let count = 0; count < tailBelow; count += 1) {
         low -= step; while (!toneAt(low)) low -= step;
         const fret = low - OPEN_PITCH[strings[0]];
-        if (fret < 0) return null;
+        // 루트가 너무 낮아 아래 7이 지판 밖이면 그 음만 빼고 포지션은 지킨다 (예: F7 1프렛)
+        if (fret < 0) break;
         tail.push({ ...toneAt(low), string: strings[0], fret, key: `${strings[0]}-${fret}` });
       }
     }
