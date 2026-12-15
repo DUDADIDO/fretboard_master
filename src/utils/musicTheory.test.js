@@ -165,11 +165,10 @@ describe('6번줄은 루트만, 그 뒤 (3·5) (7·1): b7·1을 같은 줄에서
     for (const start of [0, 3, 7, 12, 20]) {
       const path = getHandPath(chord.tones, start, 'UP', SEVEN_ONE_PER_STRING);
       expect(path).toHaveLength(11);
-      // 왕복은 끝에 6번줄 루트 아래 7까지. 루트가 너무 낮아 7이 지판 밖이면 그 음만 빠진다.
+      // 왕복은 끝에 6번줄 루트 아래 7까지, 지판 안에 들어온다
       const round = getHandPath(chord.tones, start, 'UPDOWN', SEVEN_ONE_PER_STRING, { tailBelow: SEVEN_ONE_TAIL_BELOW });
-      const tailFits = round.length === 23;
-      if (!tailFits) expect(round).toHaveLength(22);
-      expect(round.at(-1)).toMatchObject({ string: 6, degree: tailFits ? order[chord.quality][3] : '1' });
+      expect(round).toHaveLength(23);
+      expect(round.at(-1)).toMatchObject({ string: 6, degree: order[chord.quality][3] });
       expect(round.at(-1).fret).toBeGreaterThanOrEqual(0);
       expect(path[0]).toMatchObject({ string: 6, degree: '1' });
       path.forEach((item, index) => {
@@ -241,12 +240,5 @@ describe('번갈아 모드 첫 방향', async () => {
     expect(up.slice(0, 3)).toEqual(['6-8', '6-10', '5-8']);
     const down = getHandPath(g7.tones, 5, 'DOWN', SEVEN_ONE_PER_STRING, { tailBelow: 1 });
     expect(down.slice(-2).map((t) => `${t.key}:${t.degree}`)).toEqual(['6-3:1', '6-1:b7']);
-  });
-  it('7·1에서 루트 아래 7이 지판 밖이면 그 음만 빼고 포지션은 유지한다 (F7 1프렛)', () => {
-    const [, f7] = getTwoFiveOne('Bb');
-    const up = getHandPath(f7.tones, 1, 'UP', SEVEN_ONE_PER_STRING, { tailBelow: 1 });
-    expect(up[0].key).toBe('6-1');
-    const round = getHandPath(f7.tones, 1, 'UPDOWN', SEVEN_ONE_PER_STRING, { tailBelow: 1 });
-    expect(round.at(-1).key).toBe('6-1');
   });
 });
