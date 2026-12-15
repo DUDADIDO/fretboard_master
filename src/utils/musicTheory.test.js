@@ -234,4 +234,11 @@ describe('번갈아 모드 첫 방향', async () => {
   it('하행 시작이면 1→6부터 번갈아 간다', () => {
     expect([0, 1, 2, 3].map((turn) => alternateDirection(turn, 'DOWN'))).toEqual(['DOWN', 'UP', 'DOWN', 'UP']);
   });
+  it('번갈아 7·1: 6번줄도 (7·1) 두 음, 상행은 7에서 시작하고 하행은 같은 길을 거꾸로 7에서 끝난다', () => {
+    const [dm, g7] = getTwoFiveOne('C');
+    const up = getHandPath(dm.tones, 5, 'UP', SEVEN_ONE_PER_STRING, { tailBelow: 1 }).map((t) => t.key);
+    expect(up.slice(0, 3)).toEqual(['6-8', '6-10', '5-8']);
+    const down = getHandPath(g7.tones, 5, 'DOWN', SEVEN_ONE_PER_STRING, { tailBelow: 1 });
+    expect(down.slice(-2).map((t) => `${t.key}:${t.degree}`)).toEqual(['6-3:1', '6-1:b7']);
+  });
 });

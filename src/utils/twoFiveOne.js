@@ -108,7 +108,7 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
     }
     // 왕복 끝: 6번줄 루트에서 아래로 tailBelow개
     const tail = [];
-    if (direction === 'UPDOWN') {
+    if (tailBelow > 0) {
       let low = OPEN_PITCH[strings[0]] + rootFret;
       for (let count = 0; count < tailBelow; count += 1) {
         low -= step; while (!toneAt(low)) low -= step;
@@ -139,8 +139,10 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
     return { ...item, hand: [low, Math.max(low + 3, ...frets)], pass: 0, anchor: item.degree === '1' };
   };
   const withHand = path.map(handFor);
-  if (direction === 'DOWN') return [...withHand].reverse();
-  if (direction !== 'UPDOWN') return withHand;
-  return [...withHand, ...[...withHand].reverse().map((item) => ({ ...item, pass: 1 })), ...tail.map((item) => ({ ...handFor(item), pass: 1 }))];
+  const tailHand = tail.map(handFor);
+  // 번갈아(UP/DOWN)에 tailBelow를 주면 6번줄도 두 음: 상행은 루트 아래 7에서 시작, 하행은 같은 길을 거꾸로 7에서 끝난다.
+  if (direction === 'DOWN') return [...[...tailHand].reverse(), ...withHand].reverse();
+  if (direction !== 'UPDOWN') return [...[...tailHand].reverse(), ...withHand];
+  return [...withHand, ...[...withHand].reverse().map((item) => ({ ...item, pass: 1 })), ...tailHand.map((item) => ({ ...item, pass: 1 }))];
 }
 
