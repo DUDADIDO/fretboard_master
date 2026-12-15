@@ -29,7 +29,7 @@ import GlobalControls from '../components/controls/GlobalControls.jsx';
 import StringSelector from '../components/controls/StringSelector.jsx';
 import ThirdControls from '../components/controls/ThirdControls.jsx';
 import PentatonicControls, { PentatonicActions } from '../components/controls/PentatonicControls.jsx';
-import { Chip, Field, Section, Segmented, Switch } from '../components/controls/ControlPrimitives.jsx';
+import { Field, Section, Segmented, Switch } from '../components/controls/ControlPrimitives.jsx';
 import { resetReview } from '../utils/srs.js';
 import { disconnect as disconnectLog, getConfig as getLogConfig, pendingCount, practiceLog } from '../utils/practiceLog.js';
 import ChordToneControls from '../components/controls/ChordToneControls.jsx';
@@ -322,7 +322,6 @@ export default function PracticePage() {
         {isNoteMode && <div className="control-stack"><Section title="연습 범위">
           <Field label="범위"><Segmented ariaLabel="음 찾기 범위" value={mode} onChange={(id) => navigate(`/practice/${id}`)} options={NOTE_MODES.map((id) => ({ value: id, label: MODES.find((item) => item.id === id).label }))} /></Field>
           <StringSelector mode={mode} oneString={base.oneString} setOneString={base.setOneString} multiStrings={base.multiStrings} setMultiStrings={base.setMultiStrings} />
-          {mode === 'sequence' && <Field label="이전 줄"><Chip active={base.keepPrevious} onClick={() => base.setKeepPrevious((value) => !value)}>이전 줄 유지 {base.keepPrevious ? 'ON' : 'OFF'}</Chip></Field>}
         </Section>
         <Section title="약점 복습">
           <Switch label="약점 위주로 내기" description="틀리거나 오래 걸린 음은 몇 분 안에 다시, 잘 아는 음은 가끔 내요(6→1→6 순차 제외)" checked={weakReview} onChange={setWeakReview} />
@@ -358,6 +357,9 @@ export default function PracticePage() {
   const controls = mode === 'pentatonic' ? <section className="control-panel card"><PentatonicActions state={penta} /></section>
     : metronomeMode ? <section className="control-panel card"><MetronomeBar metronome={metronome} bpm={bpm} setBpm={setBpm} barsPerChord={barsPerChord} setBarsPerChord={setBarsPerChord} chordBar={chordBar} /></section> : null;
   const headerStatus = mode === 'chord-tone' ? <ChordDegreeProgress degrees={chord.tones.map((tone) => tone.degree)} step={chord.step} /> : isTwoFive ? <TwoFiveOneProgress progression={twoFive.activeChords} chordIndex={twoFive.chordIndex} degrees={twoFive.tones.map((tone) => tone.degree)} step={twoFive.step} total={twoFive.sweep ? twoFive.tones.length : 0} /> : state.status;
+  // 이전 줄 유지: 줄을 옮겨 가며 푸는 모드에서만 상단 바에 바로 껐다 켤 수 있게 둔다.
+  const keepOwner = mode === 'sequence' ? base : mode === 'third' ? third : mode === 'chord-tone' ? chord
+    : mode === 'pentatonic' && penta.practice !== 'FULL' ? penta : isTwoFive && !twoFive.sweep && twoFive.string === 'SEQ' ? twoFive : null;
   const header = <QuizHeader eyebrow={`${isNoteMode ? `${navMode.label} · ${modeMeta.label}` : modeMeta.label}${realPractice && mode !== 'direct' ? ' · 실전 연습' : ''}`} target={mode === 'direct' ? null : target} description={state.description} status={headerStatus} />;
   const fretboard = mode === 'direct' ? <DirectPracticePanel state={direct} mic={mic} /> : <Fretboard board={board} showFrets={fretNumbers} skin={skin} range={range} activeStrings={state.activeStrings} getNodeView={getNodeView} onNodeClick={onNodeClick} />;
 
@@ -366,7 +368,7 @@ export default function PracticePage() {
   return (
     <>
       <div ref={shakeRef}>
-      <Layout navigation={<AppBar navMode={navMode} mobile={isMobile} mic={micMode ? mic : null} realPractice={mode === 'direct' ? null : realPractice} onRealPractice={() => setRealPractice((value) => !value)} onHelp={() => setHelpOpen(true)} onSettings={() => setSettingsOpen(true)} />} header={header} controls={controls} board={fretboard} />
+      <Layout navigation={<AppBar navMode={navMode} mobile={isMobile} mic={micMode ? mic : null} realPractice={mode === 'direct' ? null : realPractice} onRealPractice={() => setRealPractice((value) => !value)} keepPrevious={keepOwner ? keepOwner.keepPrevious : null} onKeepPrevious={() => keepOwner?.setKeepPrevious((value) => !value)} onHelp={() => setHelpOpen(true)} onSettings={() => setSettingsOpen(true)} />} header={header} controls={controls} board={fretboard} />
       </div>
       <div ref={damageRef} aria-hidden="true" className="damage-flash" />
       <div ref={rightRef} aria-hidden="true" className="right-flash" />

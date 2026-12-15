@@ -20,7 +20,6 @@ export function PentatonicActions({ state }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Chip active={state.preview} onClick={() => state.setPreview((value) => !value)}>{state.preview ? '정답 숨기기' : '정답 보기'}</Chip>
-      {state.practice !== 'FULL' && <Chip active={state.keepPrevious} onClick={() => state.setKeepPrevious((value) => !value)}>이전 줄 유지 {state.keepPrevious ? 'ON' : 'OFF'}</Chip>}
       {state.practice === 'GUIDED' && <Chip active={state.hint} disabled={state.preview || state.complete} onClick={() => state.setHint((value) => !value)}>힌트 {state.hint ? '숨기기' : '표시'}</Chip>}
       <Chip onClick={state.reset}>{state.complete ? '완료 · 다시하기' : '처음부터'}</Chip>
       <span className="text-xs text-ink-soft">도수 {state.degrees}</span>

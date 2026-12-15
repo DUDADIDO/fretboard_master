@@ -3,7 +3,7 @@ import { NAV_MODES } from '../constants/modes.js';
 import Dropdown from './controls/Dropdown.jsx';
 import MicButton from './MicButton.jsx';
 
-export default function AppBar({ navMode, mobile = false, mic = null, realPractice = null, onRealPractice, onHelp, onSettings }) {
+export default function AppBar({ navMode, mobile = false, mic = null, realPractice = null, onRealPractice, keepPrevious = null, onKeepPrevious, onHelp, onSettings }) {
   const navigate = useNavigate();
   const change = (id) => navigate(`/practice/${id === 'notes' ? 'all' : id}`);
   return (
@@ -16,6 +16,7 @@ export default function AppBar({ navMode, mobile = false, mic = null, realPracti
         {mic?.error && <span className="hidden max-w-72 text-xs leading-snug text-danger md:block">{mic.error}</span>}
         {mic && <MicButton mic={mic} mobile={mobile} />}
         {realPractice != null && <button type="button" aria-pressed={realPractice} onClick={onRealPractice} title="진짜 기타처럼 지판과 정답 여부만 보여줘요" className={`btn ${realPractice ? 'btn-primary' : 'btn-outline'}`}>실전</button>}
+        {keepPrevious != null && <button type="button" aria-pressed={keepPrevious} onClick={onKeepPrevious} title="앞서 끝낸 줄에서 찾은 음을 지판에 계속 남겨요" className={`btn ${keepPrevious ? 'btn-primary' : 'btn-outline'}`}>{mobile ? '이전 줄' : `이전 줄 ${keepPrevious ? 'ON' : 'OFF'}`}</button>}
         <button type="button" onClick={onHelp} className="btn btn-outline">{mobile ? '?' : '사용법'}</button>
         <button type="button" onClick={onSettings} className="btn btn-primary">설정</button>
       </div>
