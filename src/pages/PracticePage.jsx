@@ -97,23 +97,45 @@ export default function PracticePage() {
   const navMode = navModeFor(mode);
   const isNoteMode = NOTE_MODES.includes(mode);
   // ii-V-I 패턴: 목록에는 ii-V-I 하나만 두고 설정에서 패턴을 고른다(패턴마다 주소가 다르다).
-  const twoFivePatternValue = mode === 'two-five-one-71' ? 'SEVEN_ONE' : mode === 'two-five-one-alt' ? 'ALTERNATE' : twoFiveSweep.practice;
+  // 패턴(왕복 / 번갈아 / 한 줄)과 같은 줄 묶음(7·1 / 1·3)을 따로 고른다.
+  // 왕복은 묶음마다 주소가 다르고(two-five-one / two-five-one-71), 번갈아는 묶음을 설정으로 기억한다.
+  const twoFivePatternValue = mode === 'two-five-one-alt' ? 'ALTERNATE' : mode === 'two-five-one-71' || twoFiveSweep.practice === 'SWEEP' ? 'ROUND' : 'STRING';
+  const twoFivePairing = mode === 'two-five-one-alt' ? twoFiveAlternate.pairing : mode === 'two-five-one-71' ? '71' : twoFivePatternValue === 'ROUND' ? '13' : twoFiveAlternate.pairing;
+  const goRound = (pairing) => {
+    if (pairing === '71') navigate('/practice/two-five-one-71');
+    else { twoFiveSweep.setPractice('SWEEP'); navigate('/practice/two-five-one'); }
+  };
   const pickTwoFivePattern = (value) => {
-    if (value === 'SEVEN_ONE') navigate('/practice/two-five-one-71');
-    else if (value === 'ALTERNATE') navigate('/practice/two-five-one-alt');
+    if (value === 'ROUND') goRound(twoFivePairing);
+    else if (value === 'ALTERNATE') { twoFiveAlternate.setPairing(twoFivePairing); navigate('/practice/two-five-one-alt'); }
     else { twoFiveSweep.setPractice(value); navigate('/practice/two-five-one'); }
   };
+  const pickTwoFivePairing = (value) => {
+    if (twoFivePatternValue === 'ALTERNATE') twoFiveAlternate.setPairing(value);
+    else goRound(value);
+  };
   const TWO_FIVE_PATTERNS = {
-    SWEEP: ['줄마다 1·3 / 5·7', '6→1→6 왕복. 6번줄 루트에서 줄마다 두 음씩 1→3→5→7을 이어 가요.'],
-    SEVEN_ONE: ['7·1 같은 줄', '6→1→6 왕복. 6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1)로 b7과 1을 같은 줄에서 잡아요.'],
+    ROUND: ['6→1→6 왕복', '코드마다 6번줄 루트에서 1번줄까지 올라갔다가 같은 길로 6번줄까지 내려와요.'],
     ALTERNATE: ['코드마다 번갈아', 'Dm7 6→1 → G7 1→6 → CΔ7 6→1 … 코드가 바뀔 때마다 방향을 바꿔 이어 가요.'],
     STRING: ['한 줄 1·3·5·7', '정한 줄 하나에서 1 → 3 → 5 → 7 순서로 찾아요.'],
   };
+  const TWO_FIVE_PAIRINGS = {
+    71: ['7·1 같은 줄', '6번줄은 루트만, 그 뒤 줄마다 (3·5) (7·1). 예) Dm7: 6줄 10 → 5줄 8·12 → 4줄 10·12 …'],
+    13: ['1·3 / 5·7 같은 줄', '6번줄부터 줄마다 (1·3) (5·7). 예) Dm7: 6줄 10·13 → 5줄 12·15 → 4줄 12·15 …'],
+  };
   const twoFivePattern = (
-    <Field label="패턴">
-      <Segmented ariaLabel="ii-V-I 패턴" value={twoFivePatternValue} onChange={pickTwoFivePattern} options={Object.entries(TWO_FIVE_PATTERNS).map(([value, [label]]) => ({ value, label }))} />
-      <p className="w-full text-xs leading-relaxed text-ink-soft">{TWO_FIVE_PATTERNS[twoFivePatternValue][1]}</p>
-    </Field>
+    <>
+      <Field label="패턴">
+        <Segmented ariaLabel="ii-V-I 패턴" value={twoFivePatternValue} onChange={pickTwoFivePattern} options={Object.entries(TWO_FIVE_PATTERNS).map(([value, [label]]) => ({ value, label }))} />
+        <p className="w-full text-xs leading-relaxed text-ink-soft">{TWO_FIVE_PATTERNS[twoFivePatternValue][1]}</p>
+      </Field>
+      {twoFivePatternValue !== 'STRING' && (
+        <Field label="같은 줄 묶음">
+          <Segmented ariaLabel="같은 줄에 둘 음" value={twoFivePairing} onChange={pickTwoFivePairing} options={Object.entries(TWO_FIVE_PAIRINGS).map(([value, [label]]) => ({ value, label }))} />
+          <p className="w-full text-xs leading-relaxed text-ink-soft">{TWO_FIVE_PAIRINGS[twoFivePairing][1]}</p>
+        </Field>
+      )}
+    </>
   );
 
   // 연습 일지 연동: 연결한 브라우저에서만 시간·정답률을 모은다 (연결 안 됐으면 아무것도 안 함).

@@ -58,21 +58,23 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const chordTones = useMemo(() => toneSet === 'GUIDE' ? chord.tones.filter((tone) => tone.degree === '1' || GUIDE_DEGREES.includes(tone.degree)) : chord.tones, [chord, toneSet]);
   // 포지션 훑기: 시작 위치 근처 루트에서 출발해 줄마다 두 음씩 1→3→5→7→1… 이어 간다.
   // 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 간다.
-  const sevenOne = practice === 'SEVEN_ONE';
   const alternate = practice === 'ALTERNATE';
+  // 같은 줄 묶음(번갈아 모드에서 고른다): '71' = 6번줄 루트만, 그 뒤 (3·5) (7·1) / '13' = 줄마다 (1·3) (5·7)
+  const [pairing, setPairing] = useStoredState(`fretmaster.251.${initialPractice}.pairing`, '71');
+  const sevenOne = practice === 'SEVEN_ONE' || (alternate && pairing === '71');
   const sweep = practice === 'SWEEP' || sevenOne || alternate;
   const chordDirection = alternate ? alternateDirection(turn, firstDirection) : direction;
   const position = rangeStart + offset;
   const lastFret = rangeEnd + offset;
   const width = lastFret - position + 1;
-  const tones = useMemo(() => sweep ? getHandPath(chordTones, position, chordDirection, sevenOne ? SEVEN_ONE_PER_STRING : undefined, { tailBelow: sevenOne ? SEVEN_ONE_TAIL_BELOW : 0 }) : chordTones, [sevenOne, chordTones, chordDirection, position, sweep, width]);
+  const tones = useMemo(() => sweep ? getHandPath(chordTones, position, chordDirection, sevenOne ? SEVEN_ONE_PER_STRING : undefined, { tailBelow: practice === 'SEVEN_ONE' ? SEVEN_ONE_TAIL_BELOW : 0 }) : chordTones, [sevenOne, chordTones, chordDirection, position, sweep, width]);
   const stringSeq = !sweep && string === 'SEQ';
   const currentString = stringSeq ? STRING_SEQUENCE[seqIndex] : string;
   const activeStrings = sweep || currentString === 0 ? ALL_STRINGS : [currentString];
 
   const resetChord = useCallback(() => { setStep(0); setRootFret(null); setFound([]); setWrongKey(null); chordStart.current = performance.now(); chordMisses.current = 0; }, []);
   const restart = useCallback(() => { setChordIndex(pendingChord.current ?? 0); pendingChord.current = null; resetChord(); keyRun.current = { ms: 0, misses: 0, chords: 0, fails: 0 }; }, [resetChord]);
-  useEffect(restart, [key, progressionMode, string, toneSet, keyOrder, chordFilter, practice, position, width, direction, restart]);
+  useEffect(restart, [key, progressionMode, string, toneSet, keyOrder, chordFilter, practice, pairing, position, width, direction, restart]);
   useEffect(() => { setSeqIndex(0); }, [string, practice]);
   useEffect(() => { setTurn(0); }, [practice, progressionMode, toneSet, keyOrder, chordFilter, rangeStart, rangeEnd, firstDirection]);
   useEffect(() => { resetChord(); }, [firstDirection, resetChord]);
@@ -193,7 +195,7 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const hint = alternate ? '코드마다 방향을 번갈아 가요. 첫 코드는 6번줄 루트에서 1번줄까지 올라가고, 다음 코드는 1번줄에서 같은 포지션을 거꾸로 6번줄 루트까지 내려와요. 줄마다 두 음씩이에요.' : sevenOne ? '6번줄은 루트만 치고, 그다음 줄부터 (3·5) (7·1)을 두 음씩 번갈아 이어 가세요. b7(7)과 1은 같은 줄이에요. 6번줄까지 내려와 루트 다음 7까지 쳐요(내려올 때도 줄마다 5·3, 1·7). 손은 오른쪽으로 서서히 옮겨 가요.' : sweep ? '루트에서 시작해 줄마다 두 음씩 1→3→5→7→1… 1번줄까지 올라간 뒤 같은 길로 6번줄 루트까지 내려오세요. 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 가요.' : complete || rootFret == null || currentString === 0 ? '루트를 찾은 뒤 같은 줄 기준으로 힌트가 표시됩니다.' : getChordToneHint(rootFret, currentString, current.degree);
   return {
     holdAdvance, setHoldAdvance, advance, noteMiss, restartChord: resetChord, stats, weakKeys, practiceWeak, clearStats, keySummary,
-    practice, setPractice, sweep, sevenOne, alternate, chordDirection, firstDirection, setFirstDirection, startAt, turn, position, lastFret, width, rangeStart, rangeEnd, moveStart, setRangeEnd, setSpan, setRange, shift, setShift, shiftBy, setShiftBy, offset,
+    practice, setPractice, pairing, setPairing, sweep, sevenOne, alternate, chordDirection, firstDirection, setFirstDirection, startAt, turn, position, lastFret, width, rangeStart, rangeEnd, moveStart, setRangeEnd, setSpan, setRange, shift, setShift, shiftBy, setShiftBy, offset,
     direction,
     progressionMode, setProgressionMode, keyLabel: (value) => keyLabel(value, progressionMode),
     keyOrder, setKeyOrder, key, setKey, string, setString, toneSet, setToneSet, showNames, setShowNames,
