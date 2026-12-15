@@ -13,6 +13,9 @@ export function useChordTonePractice(noteTypes, preference = 'BOTH') {
   const [step, setStep] = useState(0);
   const [rootFret, setRootFret] = useState(null);
   const [found, setFound] = useState(new Set());
+  // 이전 줄 유지: 같은 코드에서 앞서 끝낸 줄의 코드톤(1·3·5·7)을 지판에 계속 보여 준다. [{ key, string, degree }]
+  const [keepPrevious, setKeepPrevious] = useStoredState('fretmaster.chordTone.keepPrevious', true);
+  const [kept, setKept] = useState([]);
   const [wrongKey, setWrongKey] = useState(null);
   const rootPool = useMemo(() => getNotePool(noteTypes), [noteTypes]);
   const tones = useMemo(() => getChordTones(root, quality), [quality, root]);
@@ -20,6 +23,9 @@ export function useChordTonePractice(noteTypes, preference = 'BOTH') {
 
   const reset = useCallback(() => { setStep(0); setRootFret(null); setFound(new Set()); setWrongKey(null); }, []);
   useEffect(reset, [quality, root, string, practice, reset]);
+  useEffect(() => setKept([]), [quality, root, practice, keepPrevious]);
+  // 순차 진행에서 6번줄로 돌아오면 한 바퀴가 끝난 것이므로 새로 쌓는다.
+  useEffect(() => { if (string === 6 && practice !== 'DIRECT') setKept([]); }, [string, practice]);
   useEffect(() => {
     if (practice !== RANDOM_SEQ) return;
     setRoot(pickRandomRoot());
@@ -49,13 +55,21 @@ export function useChordTonePractice(noteTypes, preference = 'BOTH') {
     if (step === 0) setRootFret(node.fret);
     setFound((previous) => new Set(previous).add(node.key));
     if (step < tones.length - 1) setStep(step + 1);
-    else { setStep(tones.length); window.setTimeout(advanceAssignment, 850); }
-  }, [advanceAssignment, found, step, string, tones]);
+    else {
+      setStep(tones.length);
+      if (keepPrevious) {
+        const entries = [...found, node.key].map((key, index) => ({ key, string, degree: tones[index].degree }));
+        setKept((previous) => [...previous.filter((item) => item.string !== string), ...entries]);
+      }
+      window.setTimeout(advanceAssignment, 850);
+    }
+  }, [advanceAssignment, found, keepPrevious, step, string, tones]);
 
   const complete = step >= tones.length;
   const current = tones[Math.min(step, tones.length - 1)];
   const derivedPreference = spellingPreference(root, preference);
   return {
+    keepPrevious, setKeepPrevious, kept: keepPrevious ? kept.filter((item) => item.string !== string) : [],
     quality, setQuality, practice, setPractice, root, setRoot, string, setString, step, rootFret, tones, found, wrongKey, click,
     target: complete ? `${noteLabel(root, preference)} ${CHORDS[quality].label} ✓` : `${noteLabel(root, preference)} ${CHORDS[quality].label} · ${current.degree}`,
     description: complete ? '코드톤 완성 · 다음 세트를 준비합니다' : `${string}번 줄에서 ${current.degree} (${noteLabel(current.note, derivedPreference)})를 찾으세요`,

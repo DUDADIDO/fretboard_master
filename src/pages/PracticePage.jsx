@@ -274,8 +274,9 @@ export default function PracticePage() {
     }
     if (mode === 'chord-tone') {
       const foundIndex = [...chord.found].indexOf(node.key);
-      const correct = foundIndex >= 0;
-      const degree = correct ? chord.tones[foundIndex]?.degree : '';
+      const keptTone = chord.kept.find((item) => item.key === node.key);
+      const correct = foundIndex >= 0 || Boolean(keptTone);
+      const degree = foundIndex >= 0 ? chord.tones[foundIndex]?.degree : keptTone?.degree ?? '';
       const tone = degree === '1' ? 'tone-root' : degree?.includes('3') ? 'tone-third' : degree?.includes('5') ? 'tone-fifth' : 'tone-seventh';
       return { disabled: node.string !== chord.string, wrong, correct, tone, label: wrong ? noteLabel(node.note, spellingPreference(chord.root, preference)) : degree };
     }

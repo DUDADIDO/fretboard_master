@@ -1,5 +1,5 @@
 import { noteLabel, selectableNotes } from '../../utils/notes.js';
-import { Field, Section, Segmented, Select } from './ControlPrimitives.jsx';
+import { Chip, Field, Section, Segmented, Select } from './ControlPrimitives.jsx';
 
 export default function ChordToneControls({ state, preference = 'BOTH' }) {
   const rootLocked = state.practice === 'RANDOM' || state.practice === 'RANDOM_SEQ' || state.practice === 'FULL_SEQ';
@@ -14,6 +14,7 @@ export default function ChordToneControls({ state, preference = 'BOTH' }) {
       <div className="flex flex-wrap gap-3">
         <Field label="루트">{rootLocked ? <span className="text-sm font-semibold text-brand">{noteLabel(state.root, preference)} · 자동</span> : <Select label="코드톤 루트" value={state.root} onChange={state.setRoot}>{selectableNotes(preference).map((note) => <option key={note} value={note}>{noteLabel(note, preference)}</option>)}</Select>}</Field>
         <Field label="줄">{stringLocked ? <span className="text-sm font-semibold text-brand">{state.string}번 · 자동</span> : <Select label="코드톤 줄" value={state.string} onChange={(value) => state.setString(Number(value))}>{[6,5,4,3,2,1].map((string) => <option key={string} value={string}>{string}번줄</option>)}</Select>}</Field>
+        <Field label="이전 줄"><Chip active={state.keepPrevious} onClick={() => state.setKeepPrevious((value) => !value)}>이전 줄 유지 {state.keepPrevious ? 'ON' : 'OFF'}</Chip></Field>
       </div>
       </Section>
       <Section title="도움">
