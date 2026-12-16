@@ -253,4 +253,11 @@ describe('번갈아 모드 첫 방향', async () => {
     const round = getHandPath(fm7.tones, 13, 'UPDOWN');
     expect(round.at(-1).key).toBe('6-13');
   });
+  it('자동 위치: 6번줄 1–12프렛 루트에서 다 들어가면 거기서, 잘리면 한 옥타브 위', () => {
+    const root = (key, index, dir = 'UP', ps, tb = 0) => getHandPath(getTwoFiveOne(key)[index].tones, null, dir, ps, { tailBelow: tb }).find((t) => t.degree === '1' && t.string === 6).fret;
+    expect(root('C', 0)).toBe(10); // Dm7
+    expect(root('Eb', 0)).toBe(1); // Fm7 1·3: 1프렛에서 다 들어감
+    expect(root('Eb', 0, 'UP', SEVEN_ONE_PER_STRING, 1)).toBe(13); // Fm7 7·1: 5번줄 b3이 0프렛 아래라 13
+    expect(root('Bb', 1, 'DOWN', SEVEN_ONE_PER_STRING, 1)).toBe(13); // F7 하행: 루트 아래 7이 지판 밖이라 13
+  });
 });

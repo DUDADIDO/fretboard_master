@@ -59,7 +59,7 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const chord = activeChords[Math.min(chordIndex, lastIndex)];
   // 가이드톤만 연습해도 기준이 되는 루트는 항상 포함한다.
   const chordTones = useMemo(() => toneSet === 'GUIDE' ? chord.tones.filter((tone) => tone.degree === '1' || GUIDE_DEGREES.includes(tone.degree)) : chord.tones, [chord, toneSet]);
-  // 포지션 훑기: 시작 위치 근처 루트에서 출발해 줄마다 두 음씩 1→3→5→7→1… 이어 간다.
+  // 포지션 훑기: 6번줄 1–12프렛 루트(잘리면 한 옥타브 위)에서 출발해 줄마다 두 음씩 1→3→5→7→1… 이어 간다.
   // 줄을 넘어갈 때마다 손이 진행 방향으로 조금씩 옮겨 간다.
   const alternate = practice === 'ALTERNATE';
   // 같은 줄 묶음(번갈아 모드에서 고른다): '71' = 6번줄 루트만, 그 뒤 (3·5) (7·1) / '13' = 줄마다 (1·3) (5·7)
@@ -70,7 +70,7 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
   const position = rangeStart + offset;
   const lastFret = rangeEnd + offset;
   const width = lastFret - position + 1;
-  const tones = useMemo(() => sweep ? getHandPath(chordTones, position, chordDirection, sevenOne ? SEVEN_ONE_PER_STRING : undefined, { tailBelow: sevenOne ? SEVEN_ONE_TAIL_BELOW : 0 }) : chordTones, [sevenOne, chordTones, chordDirection, position, sweep, width]);
+  const tones = useMemo(() => sweep ? getHandPath(chordTones, null, chordDirection, sevenOne ? SEVEN_ONE_PER_STRING : undefined, { tailBelow: sevenOne ? SEVEN_ONE_TAIL_BELOW : 0 }) : chordTones, [sevenOne, chordTones, chordDirection, position, sweep, width]);
   const stringSeq = !sweep && string === 'SEQ';
   const currentString = stringSeq ? STRING_SEQUENCE[seqIndex] : string;
   const activeStrings = sweep || currentString === 0 ? ALL_STRINGS : [currentString];

@@ -1,6 +1,5 @@
-import { alternateDirection, CHART_KEYS, getTwoFiveOne, POSITION_SHIFTS, PROGRESSION_LABELS } from '../../utils/twoFiveOne.js';
+import { alternateDirection, CHART_KEYS, getTwoFiveOne, PROGRESSION_LABELS } from '../../utils/twoFiveOne.js';
 import { CHORD_ROMANS } from '../../features/twoFiveOne/useTwoFiveOnePractice.js';
-import { MAX_FRET } from '../../utils/fretboard.js';
 import ChipGroup from './ChipGroup.jsx';
 import { Field, Section, Segmented, Select, Switch } from './ControlPrimitives.jsx';
 
@@ -17,13 +16,6 @@ export default function TwoFiveOneControls({ state, pattern = null }) {
                 <details className="settings-details w-full"><summary>{state.chord.symbol} ({state.keyLabel(state.key)})부터 · {state.chordDirection === 'UP' ? '6→1' : '1→6'} · 눌러서 바꾸기</summary><div className="mt-2"><StartChart state={state} /></div></details>
               </Field>
             </> : null}
-            <Field label="시작 위치">
-              <Select label="시작 프렛" value={state.rangeStart} onChange={(value) => state.moveStart(Number(value))}>{Array.from({ length: MAX_FRET - 1 }, (_, fret) => <option key={fret} value={fret}>6번줄 {fret}프렛 근처 루트</option>)}</Select>
-            </Field>
-            <Field label="포지션 이동">
-              <Segmented ariaLabel="포지션 자동 이동" value={state.shift} onChange={state.setShift} options={Object.entries(POSITION_SHIFTS).map(([value, label]) => ({ value, label }))} />
-              {state.shift !== 'OFF' && <Select label="이동 칸 수" value={state.shiftBy} onChange={(value) => state.setShiftBy(Number(value))}>{[1, 2, 3, 4, 5].map((step) => <option key={step} value={step}>{step}칸씩</option>)}</Select>}
-            </Field>
           </>
         ) : (
           <Field label="줄"><Select label="ii-V-I 줄" value={state.string} onChange={(value) => state.setString(value === 'SEQ' ? 'SEQ' : Number(value))}><option value={0}>전체 줄</option><option value="SEQ">6→1→6 순차 (코드마다 다음 줄)</option>{[6, 5, 4, 3, 2, 1].map((string) => <option key={string} value={string}>{string}번줄</option>)}</Select></Field>

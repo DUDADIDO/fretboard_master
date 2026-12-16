@@ -95,7 +95,7 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
   const rootPc = pcs[tones.findIndex((tone) => tone.degree === '1')];
   if (rootPc == null) return [];
 
-  const build = (rootFret) => {
+  const build = (rootFret, allowCut = true) => {
     const path = [];
     let pitch = OPEN_PITCH[strings[0]] + rootFret;
     notes: for (const [index, string] of strings.entries()) {
@@ -103,7 +103,7 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
         if (path.length) { pitch += step; while (!toneAt(pitch)) pitch += step; }
         const fret = pitch - OPEN_PITCH[string];
         // 1번줄 끝음이 22프렛을 넘으면 그 음만 빼고 포지션은 지킨다 (예: Eb키 Fm7 13프렛). 다른 줄이 넘으면 다른 포지션.
-        if (fret > maxFret && string === strings.at(-1) && path.some((item) => item.string === string)) break notes;
+        if (allowCut && fret > maxFret && string === strings.at(-1) && path.some((item) => item.string === string)) break notes;
         if (fret < 0 || fret > maxFret) return null;
         path.push({ ...toneAt(pitch), string, fret, key: `${string}-${fret}` });
       }
@@ -122,9 +122,16 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
     return { path, tail };
   };
 
-  // 시작 줄에서 시작 프렛에 가장 가까우면서 경로 전체가 지판 안에 들어오는 루트
+  // startFret == null (기본): 6번줄 1–12프렛 루트에서 잘리는 음 없이 다 들어가면 거기서,
+  // 아니면 한 옥타브 위(13프렛~)에서 친다. 위에서는 1번줄 끝음이 22프렛을 넘으면 그 음만 뺀다.
   let best = null;
-  let bestDistance = Infinity;
+  if (startFret == null) {
+    const low = Array.from({ length: 12 }, (_, index) => index + 1).find((fret) => (OPEN_PITCH[strings[0]] + fret + 4) % 12 === rootPc);
+    best = build(low, false) ?? build(low + 12) ?? build(low);
+    startFret = low;
+  }
+  // 시작 줄에서 시작 프렛에 가장 가까우면서 경로 전체가 지판 안에 들어오는 루트
+  let bestDistance = best ? -1 : Infinity;
   for (let fret = 0; fret <= maxFret; fret += 1) {
     if ((OPEN_PITCH[strings[0]] + fret + 4) % 12 !== rootPc || Math.abs(fret - startFret) >= bestDistance) continue;
     const candidate = build(fret);
