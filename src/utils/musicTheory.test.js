@@ -111,7 +111,9 @@ describe('루트에서 줄마다 두 음씩 이어 가는 경로', () => {
   it.each(CHART_KEYS.flatMap((key) => getTwoFiveOne(key).map((chord) => [`${key} ${chord.symbol}`, chord])))('%s: 6번줄 루트 시작, 줄마다 두 음, 1357 순환, 지판 안', (_, chord) => {
     for (const start of [0, 3, 7, 12, 20]) {
       const path = getHandPath(chord.tones, start, 'UP');
-      expect(path).toHaveLength(12);
+      // 1번줄 끝음이 22프렛을 넘으면 그 한 음만 빠질 수 있다.
+      expect([11, 12]).toContain(path.length);
+      expect(path.at(-1).string).toBe(1);
       expect(path[0]).toMatchObject({ string: 6, degree: '1' });
       path.forEach((item, index) => {
         expect(item.string).toBe(6 - Math.floor(index / 2));
@@ -164,10 +166,11 @@ describe('6번줄은 루트만, 그 뒤 (3·5) (7·1): b7·1을 같은 줄에서
   it.each(CHART_KEYS.flatMap((key) => getTwoFiveOne(key).map((chord) => [`${key} ${chord.symbol}`, chord])))('%s: 루트 하나 뒤 줄마다 (3·5) (7·1), 지판 안', (_, chord) => {
     for (const start of [0, 3, 7, 12, 20]) {
       const path = getHandPath(chord.tones, start, 'UP', SEVEN_ONE_PER_STRING);
-      expect(path).toHaveLength(11);
+      expect([10, 11]).toContain(path.length);
+      expect(path.at(-1).string).toBe(1);
       // 왕복은 끝에 6번줄 루트 아래 7까지, 지판 안에 들어온다
       const round = getHandPath(chord.tones, start, 'UPDOWN', SEVEN_ONE_PER_STRING, { tailBelow: SEVEN_ONE_TAIL_BELOW });
-      expect(round).toHaveLength(23);
+      expect(round).toHaveLength(getHandPath(chord.tones, start, 'UP', SEVEN_ONE_PER_STRING, { tailBelow: SEVEN_ONE_TAIL_BELOW }).length * 2 + 1);
       expect(round.at(-1)).toMatchObject({ string: 6, degree: order[chord.quality][3] });
       expect(round.at(-1).fret).toBeGreaterThanOrEqual(0);
       expect(path[0]).toMatchObject({ string: 6, degree: '1' });
@@ -240,5 +243,14 @@ describe('번갈아 모드 첫 방향', async () => {
     expect(up.slice(0, 3)).toEqual(['6-10', '5-8', '5-12']);
     const down = getHandPath(g7.tones, 5, 'DOWN', SEVEN_ONE_PER_STRING, { tailBelow: 1 });
     expect(down.slice(-2).map((t) => `${t.key}:${t.degree}`)).toEqual(['6-3:1', '6-1:b7']);
+  });
+  it('1번줄 끝음이 지판 밖이면 그 음만 빼고 포지션은 유지한다 (Eb키 Fm7 13프렛)', () => {
+    const [fm7] = getTwoFiveOne('Eb');
+    const up = getHandPath(fm7.tones, 13, 'UP');
+    expect(up[0].key).toBe('6-13');
+    expect(up.at(-1).key).toBe('1-20');
+    expect(up).toHaveLength(11);
+    const round = getHandPath(fm7.tones, 13, 'UPDOWN');
+    expect(round.at(-1).key).toBe('6-13');
   });
 });

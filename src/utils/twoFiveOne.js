@@ -98,10 +98,12 @@ export function getHandPath(tones, startFret, direction, perString = NOTES_PER_S
   const build = (rootFret) => {
     const path = [];
     let pitch = OPEN_PITCH[strings[0]] + rootFret;
-    for (const [index, string] of strings.entries()) {
+    notes: for (const [index, string] of strings.entries()) {
       for (let count = 0; count < perString[index]; count += 1) {
         if (path.length) { pitch += step; while (!toneAt(pitch)) pitch += step; }
         const fret = pitch - OPEN_PITCH[string];
+        // 1번줄 끝음이 22프렛을 넘으면 그 음만 빼고 포지션은 지킨다 (예: Eb키 Fm7 13프렛). 다른 줄이 넘으면 다른 포지션.
+        if (fret > maxFret && string === strings.at(-1) && path.some((item) => item.string === string)) break notes;
         if (fret < 0 || fret > maxFret) return null;
         path.push({ ...toneAt(pitch), string, fret, key: `${string}-${fret}` });
       }
