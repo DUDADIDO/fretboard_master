@@ -209,7 +209,7 @@ export function useTwoFiveOnePractice(initialPractice = 'SWEEP') {
     chordFilter, setChordFilter, toggleChord, keyPool, setKeyPool, toggleKey, usesPool,
     progression, activeChords, chord, chordIndex, tones, step, found, wrongKey, click, activeStrings, complete, hint,
     target: complete ? `${chord.symbol} ✓` : `${chord.symbol} · ${current.degree}`,
-    description: complete ? (chordIndex < lastIndex ? '다음 코드로 넘어갑니다' : '키 완성 · 다음 키를 준비합니다') : `${keyLabel(key, progressionMode)} ${chord.label} · ${ask}`,
+    description: complete ? (chordIndex < lastIndex ? '다음 코드로 넘어갑니다' : '키 완성 · 다음 키를 준비합니다') : `${keyLabel(key, progressionMode)} ${chord.label} · ${sweep ? (sevenOne ? '7·1 묶음 · ' : '1·3/5·7 묶음 · ') : ''}${ask}`,
     status: `${chordIndex + 1}/${activeChords.length}`,
   };
 }
